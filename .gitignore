@@ -1,0 +1,16 @@
+build/
+build-release/
+build-release-universal/
+dist/
+cmake-build*/
+.DS_Store
+.idea/
+*.user
+xcuserdata/
+CMakeUserPresets.json
+compile_commands.json
+.cache/
+.clangd
+.clang-format
+.vscode/
+
