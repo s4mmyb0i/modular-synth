@@ -29,8 +29,13 @@ juce_add_plugin(ModularSynth
 
 target_sources(ModularSynth
     PRIVATE
-        Source/PluginProcessor.cpp
-        Source/PluginEditor.cpp)
+        Source/Plugin/PluginProcessor.cpp
+        Source/Plugin/PluginEditor.cpp
+        Source/Engine/Module.h
+        Source/Engine/Port.h
+        Source/Engine/ModularGraph.cpp
+        Source/Engine/CompiledGraph.cpp
+    )
 
 target_include_directories(ModularSynth
     PRIVATE
