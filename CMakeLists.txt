@@ -35,6 +35,9 @@ target_sources(ModularSynth
         Source/Engine/Port.h
         Source/Engine/ModularGraph.cpp
         Source/Engine/CompiledGraph.cpp
+
+        Source/Modules/Oscillator.cpp
+        Source/Modules/Output.cpp
     )
 
 target_include_directories(ModularSynth

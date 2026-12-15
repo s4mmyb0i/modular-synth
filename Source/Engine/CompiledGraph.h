@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/ModularGraph.h"
+#include "juce_audio_basics/juce_audio_basics.h"
 #include <vector>
 
 struct ChannelBuffer
@@ -21,6 +22,8 @@ public:
     bool compile(const ModularGraph& graph, double sampleRate, int maxBlockSize);
     void process(int numSamples);
 
+    void copyOutputToBuffer(juce::AudioBuffer<float>& hostBuffer, int numSamples) const;
+
 private:
     struct Node
     {
@@ -37,4 +40,6 @@ private:
     std::vector<Node> nodesInOrder_;
     PortStorage silence_;
     int maxBlockSize_ = 0;
+
+    int outputNodeIndex_ = -1;
 };

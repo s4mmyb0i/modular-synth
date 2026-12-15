@@ -1,5 +1,7 @@
 #include "Engine/CompiledGraph.h"
 #include "Engine/Port.h"
+#include "Modules/Output.h"
+#include "juce_audio_basics/juce_audio_basics.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -36,6 +38,7 @@ bool CompiledGraph::compile(const ModularGraph& graph,
     nodesInOrder_.clear();
     silence_ = {};
     maxBlockSize_ = maxBlockSize;
+    outputNodeIndex_ = -1;
 
     if (maxBlockSize <= 0)
         return false;
@@ -116,6 +119,10 @@ bool CompiledGraph::compile(const ModularGraph& graph,
     nodesInOrder_.reserve(static_cast<std::size_t>(nodeCount));
     for (int index : order)
         nodesInOrder_.push_back(std::move(nodes[static_cast<std::size_t>(index)]));
+
+    for (int i = 0; i < (int) nodesInOrder_.size(); ++i)
+        if (dynamic_cast<Output*>(nodesInOrder_[(size_t) i].module) != nullptr)
+            outputNodeIndex_ = i;
 
     int maxInputChannels = 1;
 
@@ -200,5 +207,23 @@ void CompiledGraph::process(int numSamples)
     {
         node.context.numSamples = numSamples;
         node.module->process(node.context);
+    }
+}
+
+void CompiledGraph::copyOutputToBuffer(juce::AudioBuffer<float>& hostBuffer, int numSamples) const
+{
+    hostBuffer.clear();
+    if (outputNodeIndex_ < 0)
+        return;
+
+    const Node& outputNode = nodesInOrder_[(size_t) outputNodeIndex_];
+    const int channelsToCopy =
+        std::min(hostBuffer.getNumChannels(), static_cast<int>(outputNode.outputs.size()));
+
+    for (int ch = 0; ch < channelsToCopy; ++ch)
+    {
+        const float* src = outputNode.outputs[(size_t) ch].channels[0];
+        float* dst = hostBuffer.getWritePointer(ch);
+        std::copy(src, src + numSamples, dst);
     }
 }

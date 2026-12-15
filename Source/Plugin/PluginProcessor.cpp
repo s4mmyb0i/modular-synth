@@ -1,18 +1,19 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+
+#include "Modules/Oscillator.h"
+#include "Modules/Output.h"
+
 #include "juce_audio_basics/juce_audio_basics.h"
+#include <memory>
 
 //==============================================================================
 ModularSynthProcessor::ModularSynthProcessor()
-    : AudioProcessor(BusesProperties()
-#if !JucePlugin_IsMidiEffect
-#if !JucePlugin_IsSynth
-                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
-#endif
-                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
-#endif
-      )
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
+    const int oscId = modularGraph_.addModule(std::make_unique<Oscillator>());
+    const int outId = modularGraph_.addModule(std::make_unique<Output>());
+    modularGraph_.connect({ oscId, 0, outId, 0 });
 }
 
 ModularSynthProcessor::~ModularSynthProcessor() {}
@@ -74,9 +75,8 @@ void ModularSynthProcessor::changeProgramName(int index, const juce::String& new
 //==============================================================================
 void ModularSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    // Use this method as the place to do any pre-playback
-    // initialisation that you need..
-    juce::ignoreUnused(sampleRate, samplesPerBlock);
+    modularGraph_.prepare(sampleRate, samplesPerBlock);
+    compiledGraph_.compile(modularGraph_, sampleRate, samplesPerBlock);
 }
 
 void ModularSynthProcessor::releaseResources()
@@ -104,10 +104,17 @@ void ModularSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                                          juce::MidiBuffer& midiMessages)
 {
     juce::ignoreUnused(midiMessages);
-
     juce::ScopedNoDenormals noDenormals;
-    auto totalNumInputChannels = getTotalNumInputChannels();
-    auto totalNumOutputChannels = getTotalNumOutputChannels();
+
+    const int numSamples = buffer.getNumSamples();
+    compiledGraph_.process(numSamples);
+    compiledGraph_.copyOutputToBuffer(buffer, numSamples);
+
+    return;
+
+    /*
+    int totalNumInputChannels = getTotalNumInputChannels();
+    int totalNumOutputChannels = getTotalNumOutputChannels();
 
     // In case we have more outputs than inputs, this code clears any output
     // channels that didn't contain input data, (because these aren't
@@ -130,6 +137,7 @@ void ModularSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         juce::ignoreUnused(channelData);
         // ..do something to the data...
     }
+    */
 }
 
 //==============================================================================

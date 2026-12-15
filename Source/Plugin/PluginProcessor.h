@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Engine/ModularGraph.h"
+#include "Engine/CompiledGraph.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 //==============================================================================
@@ -44,5 +46,7 @@ public:
 
 private:
     //==============================================================================
+    ModularGraph modularGraph_;
+    CompiledGraph compiledGraph_;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModularSynthProcessor)
 };
