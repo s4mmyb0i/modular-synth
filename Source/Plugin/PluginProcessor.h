@@ -1,7 +1,9 @@
 #pragma once
 
-#include "Engine/ModularGraph.h"
 #include "Engine/CompiledGraph.h"
+#include "Engine/ModularGraph.h"
+#include "Engine/Module.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 //==============================================================================
@@ -44,9 +46,24 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
+    //==============================================================================
+    ModularGraph& getModularGraph() noexcept
+    {
+        return modularGraph_;
+    }
+
+    const ModularGraph& getModularGraph() const noexcept
+    {
+        return modularGraph_;
+    }
+
+    bool setModuleParameter(int moduleId, ParamId paramId, float value);
+    bool getModuleParameter(int moduleId, ParamId paramId, float& value) const;
+
 private:
     //==============================================================================
     ModularGraph modularGraph_;
     CompiledGraph compiledGraph_;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModularSynthProcessor)
 };

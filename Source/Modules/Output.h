@@ -6,6 +6,15 @@
 class Output final : public Module
 {
 public:
+    const char* getTypeId() const override
+    {
+        return "output";
+    }
+    const char* getDisplayName() const override
+    {
+        return "Output";
+    }
+
     void prepare(double sampleRate, int maxBlockSize) override;
     void process(AudioProcessContext& context) override;
     void reset() override;

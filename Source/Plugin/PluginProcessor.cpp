@@ -11,12 +11,28 @@
 ModularSynthProcessor::ModularSynthProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
-    const int oscId = modularGraph_.addModule(std::make_unique<Oscillator>());
-    const int outId = modularGraph_.addModule(std::make_unique<Output>());
-    modularGraph_.connect({ oscId, 0, outId, 0 });
+    const int oscillatorId = modularGraph_.addModule(std::make_unique<Oscillator>());
+    const int outputId = modularGraph_.addModule(std::make_unique<Output>());
+    modularGraph_.connect({ oscillatorId, 0, outputId, 0 });
 }
 
 ModularSynthProcessor::~ModularSynthProcessor() {}
+
+bool ModularSynthProcessor::setModuleParameter(int moduleId, ParamId paramId, float value)
+{
+    if (Module* module = modularGraph_.findModule(moduleId))
+        return module->setParameter(paramId, value);
+
+    return false;
+}
+
+bool ModularSynthProcessor::getModuleParameter(int moduleId, ParamId paramId, float& value) const
+{
+    if (const Module* module = modularGraph_.findModule(moduleId))
+        return module->getParameter(paramId, value);
+
+    return false;
+}
 
 //==============================================================================
 const juce::String ModularSynthProcessor::getName() const
@@ -109,35 +125,6 @@ void ModularSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     const int numSamples = buffer.getNumSamples();
     compiledGraph_.process(numSamples);
     compiledGraph_.copyOutputToBuffer(buffer, numSamples);
-
-    return;
-
-    /*
-    int totalNumInputChannels = getTotalNumInputChannels();
-    int totalNumOutputChannels = getTotalNumOutputChannels();
-
-    // In case we have more outputs than inputs, this code clears any output
-    // channels that didn't contain input data, (because these aren't
-    // guaranteed to be empty - they may contain garbage).
-    // This is here to avoid people getting screaming feedback
-    // when they first compile a plugin, but obviously you don't need to keep
-    // this code if your algorithm always overwrites all the output channels.
-    for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear(i, 0, buffer.getNumSamples());
-
-    // This is the place where you'd normally do the guts of your plugin's
-    // audio processing...
-    // Make sure to reset the state if your inner loop is processing
-    // the samples and the outer loop is handling the channels.
-    // Alternatively, you can process the samples with the channels
-    // interleaved by keeping the same state.
-    for (int channel = 0; channel < totalNumInputChannels; ++channel)
-    {
-        auto* channelData = buffer.getWritePointer(channel);
-        juce::ignoreUnused(channelData);
-        // ..do something to the data...
-    }
-    */
 }
 
 //==============================================================================

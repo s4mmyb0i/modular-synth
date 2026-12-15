@@ -38,6 +38,12 @@ target_sources(ModularSynth
 
         Source/Modules/Oscillator.cpp
         Source/Modules/Output.cpp
+
+        Source/UI/ModuleComponent.cpp
+        Source/UI/ModuleComponentFactory.cpp
+        Source/UI/OscillatorComponent.cpp
+        Source/UI/OutputComponent.cpp
+        Source/UI/ModularCanvas.cpp
     )
 
 target_include_directories(ModularSynth

@@ -6,6 +6,16 @@
 class Oscillator final : public Module
 {
 public:
+    const char* getTypeId() const override
+    {
+        return "oscillator";
+    }
+
+    const char* getDisplayName() const override
+    {
+        return "Oscillator";
+    }
+
     void prepare(double sampleRate, int maxBlockSize) override;
     void process(AudioProcessContext& context) override;
     void reset() override;
@@ -30,10 +40,8 @@ public:
         return 1;
     }
 
-    void setFrequencyHz(float frequencyHz)
-    {
-        frequencyHz_ = frequencyHz;
-    }
+    bool setParameter(ParamId id, float value) override;
+    bool getParameter(ParamId id, float& value) const override;
 
 private:
     static constexpr Port kInputs[]{

@@ -41,3 +41,21 @@ void Oscillator::reset()
 {
     phase_ = 0.0f;
 }
+
+bool Oscillator::setParameter(ParamId id, float value)
+{
+    if (id != ParamId::frequencyHz)
+        return false;
+
+    frequencyHz_ = std::clamp(value, 20.0f, 20000.0f);
+    return true;
+}
+
+bool Oscillator::getParameter(ParamId id, float& value) const
+{
+    if (id != ParamId::frequencyHz)
+        return false;
+
+    value = frequencyHz_;
+    return true;
+}
