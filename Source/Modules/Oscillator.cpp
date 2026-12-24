@@ -1,14 +1,14 @@
 #include "Modules/Oscillator.h"
+
 #include "Engine/Port.h"
+
 #include <algorithm>
 #include <cmath>
 
-// to be moved to a better place menat to store constants
 namespace
 {
 constexpr float kTwoPi = 6.28318530718f;
 }
-// check above
 
 void Oscillator::prepare(double sampleRate, [[maybe_unused]] int maxBlockSize)
 {
@@ -42,18 +42,18 @@ void Oscillator::reset()
     phase_ = 0.0f;
 }
 
-bool Oscillator::setParameter(ParamId id, float value)
+bool Oscillator::setParameter(int index, float value)
 {
-    if (id != ParamId::frequencyHz)
+    if (index != 0)
         return false;
 
-    frequencyHz_ = std::clamp(value, 20.0f, 20000.0f);
+    frequencyHz_ = std::clamp(value, kParams[0].minValue, kParams[0].maxValue);
     return true;
 }
 
-bool Oscillator::getParameter(ParamId id, float& value) const
+bool Oscillator::getParameter(int index, float& value) const
 {
-    if (id != ParamId::frequencyHz)
+    if (index != 0)
         return false;
 
     value = frequencyHz_;

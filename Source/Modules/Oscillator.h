@@ -10,7 +10,6 @@ public:
     {
         return "oscillator";
     }
-
     const char* getDisplayName() const override
     {
         return "Oscillator";
@@ -24,36 +23,46 @@ public:
     {
         return kInputs;
     }
-
     int numInputs() const override
     {
         return 2;
     }
-
     const Port* outputs() const override
     {
         return kOutputs;
     }
-
     int numOutputs() const override
     {
         return 1;
     }
 
-    bool setParameter(ParamId id, float value) override;
-    bool getParameter(ParamId id, float& value) const override;
+    const Param* params() const override
+    {
+        return kParams;
+    }
+    int numParams() const override
+    {
+        return 1;
+    }
+
+    bool setParameter(int index, float value) override;
+    bool getParameter(int index, float& value) const override;
 
 private:
     static constexpr Port kInputs[]{
-        { "Pitch CV", PortKind::modulation, PortDirection::input, 1 },
-        { "FM In", PortKind::audio, PortDirection::input, 1 },
+        { "Pitch", PortKind::modulation, PortDirection::input, 1 },
+        { "FM", PortKind::audio, PortDirection::input, 1 },
     };
 
     static constexpr Port kOutputs[]{
-        { "Audio Out", PortKind::audio, PortDirection::output, 1 },
+        { "Out", PortKind::audio, PortDirection::output, 1 },
+    };
+
+    static constexpr Param kParams[]{
+        { "frequencyHz", "Freq", 20.0f, 20000.0f, 220.0f },
     };
 
     float sampleRate_ = 44100.0f;
-    float frequencyHz_ = 220.0f;
+    float frequencyHz_ = kParams[0].defaultValue;
     float phase_ = 0.0f;
 };
