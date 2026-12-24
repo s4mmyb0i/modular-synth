@@ -1,11 +1,7 @@
 #pragma once
 
+#include "Engine/Param.h"
 #include "Engine/Port.h"
-
-enum class ParamId
-{
-    frequencyHz,
-};
 
 struct AudioProcessContext
 {
@@ -33,14 +29,19 @@ public:
     virtual const Port* outputs() const = 0;
     virtual int numOutputs() const = 0;
 
-    virtual bool setParameter(ParamId, float)
+    virtual const Param* params() const
     {
-        return false;
+        return nullptr;
+    }
+    virtual int numParams() const
+    {
+        return 0;
     }
 
-    virtual bool getParameter(ParamId, float& value) const
-    {
-        value = 0.0f;
-        return false;
-    }
+    virtual bool setParameter(int index, float value);
+    virtual bool getParameter(int index, float& value) const;
+
+    int findParamIndex(const char* paramId) const;
+    bool setParameter(const char* paramId, float value);
+    bool getParameter(const char* paramId, float& value) const;
 };

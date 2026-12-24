@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/CompiledGraph.h"
+#include "Engine/Connection.h"
 #include "Engine/ModularGraph.h"
 #include "Engine/Module.h"
 
@@ -57,13 +58,25 @@ public:
         return modularGraph_;
     }
 
-    bool setModuleParameter(int moduleId, ParamId paramId, float value);
-    bool getModuleParameter(int moduleId, ParamId paramId, float& value) const;
+    bool setModuleParameter(int moduleId, int paramIndex, float value);
+    bool getModuleParameter(int moduleId, int paramIndex, float& value) const;
+    bool setModuleParameter(int moduleId, const char* paramId, float value);
+    bool getModuleParameter(int moduleId, const char* paramId, float& value) const;
+
+    int addModuleByTypeId(const juce::String& typeId);
+    bool removeModule(int moduleId);
+    bool connectModules(const Connection& connection);
+    bool disconnectModules(const Connection& connection);
+    bool disconnectInput(int destModuleId, int destPortIndex);
 
 private:
-    //==============================================================================
+    void recompileGraph();
+
     ModularGraph modularGraph_;
     CompiledGraph compiledGraph_;
+    double sampleRate_ = 44100.0;
+    int blockSize_ = 512;
+    bool isPrepared_ = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModularSynthProcessor)
 };

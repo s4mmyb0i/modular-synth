@@ -8,10 +8,15 @@ ModularSynthEditor::ModularSynthEditor(ModularSynthProcessor& p)
     , canvas_(p)
 {
     juce::ignoreUnused(processorRef);
+
+    browser_.setOnModuleChosen([this](juce::String typeId)
+                               { canvas_.addModuleFromTypeId(typeId); });
+
+    addAndMakeVisible(browser_);
     addAndMakeVisible(canvas_);
-    setSize(780, 480);
+    setSize(980, 560);
     setResizable(true, true);
-    setResizeLimits(640, 400, 1600, 1000);
+    setResizeLimits(800, 440, 1800, 1200);
 }
 
 ModularSynthEditor::~ModularSynthEditor() {}
@@ -24,5 +29,7 @@ void ModularSynthEditor::paint(juce::Graphics& g)
 
 void ModularSynthEditor::resized()
 {
-    canvas_.setBounds(getLocalBounds());
+    auto bounds = getLocalBounds();
+    browser_.setBounds(bounds.removeFromLeft(220));
+    canvas_.setBounds(bounds);
 }

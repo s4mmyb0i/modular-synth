@@ -31,16 +31,19 @@ target_sources(ModularSynth
     PRIVATE
         Source/Plugin/PluginProcessor.cpp
         Source/Plugin/PluginEditor.cpp
-        Source/Engine/Module.h
+        Source/Engine/Module.cpp
         Source/Engine/Port.h
+        Source/Engine/Param.h
         Source/Engine/ModularGraph.cpp
         Source/Engine/CompiledGraph.cpp
 
         Source/Modules/Oscillator.cpp
         Source/Modules/Output.cpp
+        Source/Modules/ModuleRegistry.cpp
 
         Source/UI/ModuleComponent.cpp
         Source/UI/ModuleComponentFactory.cpp
+        Source/UI/ModuleBrowser.cpp
         Source/UI/OscillatorComponent.cpp
         Source/UI/OutputComponent.cpp
         Source/UI/ModularCanvas.cpp

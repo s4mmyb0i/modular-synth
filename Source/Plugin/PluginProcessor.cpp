@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include "Modules/ModuleRegistry.h"
 #include "Modules/Oscillator.h"
 #include "Modules/Output.h"
 
@@ -11,14 +12,27 @@
 ModularSynthProcessor::ModularSynthProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
-    const int oscillatorId = modularGraph_.addModule(std::make_unique<Oscillator>());
-    const int outputId = modularGraph_.addModule(std::make_unique<Output>());
-    modularGraph_.connect({ oscillatorId, 0, outputId, 0 });
 }
 
 ModularSynthProcessor::~ModularSynthProcessor() {}
 
-bool ModularSynthProcessor::setModuleParameter(int moduleId, ParamId paramId, float value)
+bool ModularSynthProcessor::setModuleParameter(int moduleId, int paramIndex, float value)
+{
+    if (Module* module = modularGraph_.findModule(moduleId))
+        return module->setParameter(paramIndex, value);
+
+    return false;
+}
+
+bool ModularSynthProcessor::getModuleParameter(int moduleId, int paramIndex, float& value) const
+{
+    if (const Module* module = modularGraph_.findModule(moduleId))
+        return module->getParameter(paramIndex, value);
+
+    return false;
+}
+
+bool ModularSynthProcessor::setModuleParameter(int moduleId, const char* paramId, float value)
 {
     if (Module* module = modularGraph_.findModule(moduleId))
         return module->setParameter(paramId, value);
@@ -26,10 +40,75 @@ bool ModularSynthProcessor::setModuleParameter(int moduleId, ParamId paramId, fl
     return false;
 }
 
-bool ModularSynthProcessor::getModuleParameter(int moduleId, ParamId paramId, float& value) const
+bool ModularSynthProcessor::getModuleParameter(int moduleId,
+                                               const char* paramId,
+                                               float& value) const
 {
     if (const Module* module = modularGraph_.findModule(moduleId))
         return module->getParameter(paramId, value);
+
+    return false;
+}
+
+void ModularSynthProcessor::recompileGraph()
+{
+    if (!isPrepared_)
+        return;
+
+    modularGraph_.prepare(sampleRate_, blockSize_);
+    compiledGraph_.compile(modularGraph_, sampleRate_, blockSize_);
+}
+
+int ModularSynthProcessor::addModuleByTypeId(const juce::String& typeId)
+{
+    const std::string typeIdUtf8 = typeId.toStdString();
+    std::unique_ptr<Module> module = ModuleRegistry::create(typeIdUtf8.c_str());
+    if (module == nullptr)
+        return -1;
+
+    if (isPrepared_)
+        module->prepare(sampleRate_, blockSize_);
+
+    const int moduleId = modularGraph_.addModule(std::move(module));
+    recompileGraph();
+    return moduleId;
+}
+
+bool ModularSynthProcessor::removeModule(int moduleId)
+{
+    if (!modularGraph_.removeModule(moduleId))
+        return false;
+
+    recompileGraph();
+    return true;
+}
+
+bool ModularSynthProcessor::connectModules(const Connection& connection)
+{
+    if (!modularGraph_.connect(connection))
+        return false;
+
+    recompileGraph();
+    return true;
+}
+
+bool ModularSynthProcessor::disconnectModules(const Connection& connection)
+{
+    if (!modularGraph_.disconnect(connection))
+        return false;
+
+    recompileGraph();
+    return true;
+}
+
+bool ModularSynthProcessor::disconnectInput(int destModuleId, int destPortIndex)
+{
+    const std::vector<Connection> connections = modularGraph_.connections();
+    for (const Connection& connection : connections)
+    {
+        if (connection.destModuleId == destModuleId && connection.destPortIndex == destPortIndex)
+            return disconnectModules(connection);
+    }
 
     return false;
 }
@@ -91,14 +170,15 @@ void ModularSynthProcessor::changeProgramName(int index, const juce::String& new
 //==============================================================================
 void ModularSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    modularGraph_.prepare(sampleRate, samplesPerBlock);
-    compiledGraph_.compile(modularGraph_, sampleRate, samplesPerBlock);
+    sampleRate_ = sampleRate;
+    blockSize_ = samplesPerBlock;
+    isPrepared_ = true;
+    recompileGraph();
 }
 
 void ModularSynthProcessor::releaseResources()
 {
-    // When playback stops, you can use this as an opportunity to free up any
-    // spare memory, etc.
+    isPrepared_ = false;
 }
 
 bool ModularSynthProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
