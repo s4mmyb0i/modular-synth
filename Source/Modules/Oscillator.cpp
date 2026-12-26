@@ -8,7 +8,8 @@
 namespace
 {
 constexpr float kTwoPi = 6.28318530718f;
-}
+constexpr float kCvReferenceHz = 261.63f;
+} // namespace
 
 void Oscillator::prepare(double sampleRate, [[maybe_unused]] int maxBlockSize)
 {
@@ -25,10 +26,13 @@ void Oscillator::process(AudioProcessContext& context)
 
     for (int i = 0; i < context.numSamples; ++i)
     {
-        const float cv = pitchCv.connected ? pitchCv.channels[0][i] : 0.0f;
-        const float fm = fmIn.connected ? fmIn.channels[0][i] : 0.0f;
+        const bool pitchPatched = pitchCv.connected;
+        const float cv = pitchCv.channels[0][i];
+        const float fm = fmIn.channels[0][i];
 
-        const float hz = std::max(0.0f, frequencyHz_ * std::pow(2.0f, cv) + fm * 200.0f);
+        const float pitchHz = pitchPatched ? kCvReferenceHz * std::pow(2.0f, cv) : frequencyHz_;
+
+        const float hz = std::max(0.0f, pitchHz + fm * 200.0f);
         const float phaseInc = hz / sampleRate_;
 
         out[i] = std::sin(phase_ * kTwoPi);
