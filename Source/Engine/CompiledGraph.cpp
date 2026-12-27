@@ -1,6 +1,5 @@
 #include "Engine/CompiledGraph.h"
 #include "Engine/Port.h"
-#include "Modules/Output.h"
 #include "juce_audio_basics/juce_audio_basics.h"
 
 #include <algorithm>
@@ -120,9 +119,18 @@ bool CompiledGraph::compile(const ModularGraph& graph,
     for (int index : order)
         nodesInOrder_.push_back(std::move(nodes[static_cast<std::size_t>(index)]));
 
+    int hostOutputCount = 0;
+
     for (int i = 0; i < (int) nodesInOrder_.size(); ++i)
-        if (dynamic_cast<Output*>(nodesInOrder_[(size_t) i].module) != nullptr)
+    {
+        if (nodesInOrder_[(size_t) i].module->hostOutputChannelCount() <= 0)
+            continue;
+        ++hostOutputCount;
+        if (outputNodeIndex_ < 0)
             outputNodeIndex_ = i;
+    }
+    if (hostOutputCount > 1)
+        return false;
 
     int maxInputChannels = 1;
 

@@ -44,6 +44,9 @@ void ModuleBrowser::refreshFilteredList()
         const juce::String name(descriptor.displayName);
         const juce::String typeId(descriptor.typeId);
 
+        if (typeId == "output")
+            continue;
+
         if (query.isEmpty() || name.toLowerCase().contains(query) ||
             typeId.toLowerCase().contains(query))
             filtered_.push_back(&descriptor);

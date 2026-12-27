@@ -12,6 +12,7 @@
 ModularSynthProcessor::ModularSynthProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
+    modularGraph_.addModule(std::make_unique<Output>());
 }
 
 ModularSynthProcessor::~ModularSynthProcessor() {}
@@ -66,6 +67,14 @@ int ModularSynthProcessor::addModuleByTypeId(const juce::String& typeId)
     if (module == nullptr)
         return -1;
 
+    if (module->hostOutputChannelCount() > 0)
+    {
+        for (int moduleId : modularGraph_.moduleIds())
+            if (const Module* existing = modularGraph_.findModule(moduleId))
+                if (existing->hostOutputChannelCount() > 0)
+                    return -1;
+    }
+
     if (isPrepared_)
         module->prepare(sampleRate_, blockSize_);
 
@@ -76,6 +85,10 @@ int ModularSynthProcessor::addModuleByTypeId(const juce::String& typeId)
 
 bool ModularSynthProcessor::removeModule(int moduleId)
 {
+    if (const Module* module = modularGraph_.findModule(moduleId))
+        if (module->hostOutputChannelCount() > 0)
+            return false;
+
     if (!modularGraph_.removeModule(moduleId))
         return false;
 

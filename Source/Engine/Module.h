@@ -44,4 +44,9 @@ public:
     int findParamIndex(const char* paramId) const;
     bool setParameter(const char* paramId, float value);
     bool getParameter(const char* paramId, float& value) const;
+
+    virtual int hostOutputChannelCount() const
+    {
+        return 0;
+    }
 };

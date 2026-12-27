@@ -51,8 +51,16 @@ public:
     bool setParameter(int index, float value) override;
     bool getParameter(int index, float& value) const override;
 
-    int getVisibleChannelCount() const { return visibleChannelCount_; }
+    int getVisibleChannelCount() const
+    {
+        return visibleChannelCount_;
+    }
     void setVisibleChannelCount(int count);
+
+    int hostOutputChannelCount() const override
+    {
+        return kNumChannels;
+    }
 
 private:
     static constexpr Port kInputs[]{

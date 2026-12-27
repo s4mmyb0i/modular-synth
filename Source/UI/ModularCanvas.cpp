@@ -139,6 +139,10 @@ int ModularCanvas::addModuleFromTypeIdAt(const juce::String& typeId, juce::Point
 
 void ModularCanvas::removeModuleFromCanvas(int moduleId)
 {
+    if (const Module* module = processor_.getModularGraph().findModule(moduleId))
+        if (module->hostOutputChannelCount() > 0)
+            return;
+
     if (!processor_.removeModule(moduleId))
         return;
 

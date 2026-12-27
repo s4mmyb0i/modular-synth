@@ -106,6 +106,7 @@ private:
     juce::ResizableCornerComponent resizer_;
     DeleteButton deleteButton_;
     bool draggingCable_ = false;
+    bool canDelete_ = true;
 
     std::function<void(int, PortHit)> onCableDragStarted_;
     std::function<void(juce::Point<float>)> onCableDragMoved_;

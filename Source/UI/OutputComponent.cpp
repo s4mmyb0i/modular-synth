@@ -317,7 +317,6 @@ void OutputComponent::resized()
     ModuleComponent::resized();
 
     auto header = getHeaderBounds().reduced(6, 4);
-    header.removeFromLeft(deleteButtonSize + 8);
     addChannelButton_.setBounds(header.removeFromRight(kAddButtonSize).withSizeKeepingCentre(
         kAddButtonSize, kAddButtonSize));
 }

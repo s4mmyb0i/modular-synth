@@ -37,6 +37,7 @@ ModuleComponent::ModuleComponent(int moduleId,
     , moduleId_(moduleId)
     , title_(std::move(title))
     , resizer_(this, &constrainer_)
+    , canDelete_(module.hostOutputChannelCount() <= 0)
 {
     const int minHeight = getPreferredHeight();
     constrainer_.setMinimumOnscreenAmounts(headerHeight, 40, 40, 40);
@@ -45,10 +46,11 @@ ModuleComponent::ModuleComponent(int moduleId,
 
     deleteButton_.onClick = [this]
     {
-        if (onDeleteRequested_)
+        if (canDelete_ && onDeleteRequested_)
             onDeleteRequested_(moduleId_);
     };
-    addAndMakeVisible(deleteButton_);
+    addChildComponent(deleteButton_);
+    deleteButton_.setVisible(canDelete_);
 
     addAndMakeVisible(resizer_);
     resizer_.setAlwaysOnTop(true);
@@ -269,7 +271,8 @@ void ModuleComponent::paint(juce::Graphics& g)
     g.fillRoundedRectangle(bounds.removeFromTop(static_cast<float>(headerHeight)), 8.0f);
 
     auto titleBounds = getHeaderBounds().reduced(8, 0);
-    titleBounds.removeFromLeft(deleteButtonSize + 8);
+    if (canDelete_)
+        titleBounds.removeFromLeft(deleteButtonSize + 8);
 
     g.setColour(juce::Colours::white);
     g.setFont(juce::FontOptions(14.0f, juce::Font::bold));
@@ -304,8 +307,9 @@ void ModuleComponent::paint(juce::Graphics& g)
 void ModuleComponent::resized()
 {
     auto header = getHeaderBounds();
-    deleteButton_.setBounds(header.removeFromLeft(deleteButtonSize + 6)
-                                .withSizeKeepingCentre(deleteButtonSize, deleteButtonSize));
+    if (canDelete_)
+        deleteButton_.setBounds(header.removeFromLeft(deleteButtonSize + 6)
+                                    .withSizeKeepingCentre(deleteButtonSize, deleteButtonSize));
 
     resizer_.setBounds(getWidth() - resizeHandleSize, getHeight() - resizeHandleSize,
                        resizeHandleSize, resizeHandleSize);
@@ -332,13 +336,18 @@ void ModuleComponent::mouseDown(const juce::MouseEvent& event)
         if (canDisconnect)
             menu.addItem(2, "Disconnect cable");
 
-        menu.addItem(1, "Delete module");
+        if (canDelete_)
+            menu.addItem(1, "Delete module");
+
+        if (menu.getNumItems() == 0)
+            return;
+
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
                            [this, portHit, canDisconnect](int result)
                            {
                                if (result == 2 && canDisconnect)
                                    onInputDisconnectRequested_(moduleId_, portHit->portIndex);
-                               else if (result == 1 && onDeleteRequested_)
+                               else if (result == 1 && canDelete_ && onDeleteRequested_)
                                    onDeleteRequested_(moduleId_);
                            });
         return;
