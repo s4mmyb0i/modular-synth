@@ -19,15 +19,15 @@ void Mixer::process(AudioProcessContext& context)
         {
             const InputPortBuffer& audioIn = context.inputs[ch];
             const float x = audioIn.connected ? audioIn.channels[0][i] : 0.0f;
-            mix += x * levels_[ch];
+            mix += x * levels_[ch].load(std::memory_order_relaxed);
         }
-        out[i] = mix * outLevel_;
+        out[i] = mix * outLevel_.load(std::memory_order_relaxed);
     }
 }
 
 void Mixer::setVisibleInputCount(int count)
 {
-    visibleInputCount_ = std::clamp(count, kDefaultVisibleInputs, kNumInputs);
+    visibleInputCount_ = std::clamp(count, 1, kNumInputs);
 }
 
 void Mixer::reset() {}
@@ -39,9 +39,9 @@ bool Mixer::setParameter(int index, float value)
 
     const float clamped = std::clamp(value, kParams[index].minValue, kParams[index].maxValue);
     if (index == kOutLevelParamIndex)
-        outLevel_ = clamped;
+        outLevel_.store(clamped, std::memory_order_relaxed);
     else
-        levels_[index] = clamped;
+        levels_[index].store(clamped, std::memory_order_relaxed);
     return true;
 }
 
@@ -50,6 +50,7 @@ bool Mixer::getParameter(int index, float& value) const
     if (index < 0 || index >= kNumParams)
         return false;
 
-    value = index == kOutLevelParamIndex ? outLevel_ : levels_[index];
+    value = index == kOutLevelParamIndex ? outLevel_.load(std::memory_order_relaxed)
+                                         : levels_[index].load(std::memory_order_relaxed);
     return true;
 }

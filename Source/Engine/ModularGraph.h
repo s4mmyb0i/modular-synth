@@ -9,7 +9,7 @@ class ModularGraph
 {
 public:
     int addModule(std::unique_ptr<Module> module);
-    bool removeModule(int moduleId);
+    std::unique_ptr<Module> removeModule(int moduleId);
 
     bool connect(Connection connection);
     bool disconnect(Connection connection);

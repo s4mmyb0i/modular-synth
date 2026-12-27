@@ -46,20 +46,22 @@ int ModularGraph::addModule(std::unique_ptr<Module> module)
     return id;
 }
 
-bool ModularGraph::removeModule(int moduleId)
+std::unique_ptr<Module> ModularGraph::removeModule(int moduleId)
 {
-
     for (auto it = nodes_.begin(); it != nodes_.end(); ++it)
     {
         if (it->id != moduleId)
             continue;
+
         removeConnectionsForModule(moduleId);
+        auto module = std::move(it->module);
         nodes_.erase(it);
         moduleIds_.erase(std::remove(moduleIds_.begin(), moduleIds_.end(), moduleId),
                          moduleIds_.end());
-        return true;
+        return module;
     }
-    return false;
+
+    return nullptr;
 }
 
 void ModularGraph::removeConnectionsForModule(int moduleId)

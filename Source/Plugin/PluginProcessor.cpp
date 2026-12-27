@@ -2,10 +2,11 @@
 #include "PluginEditor.h"
 
 #include "Modules/ModuleRegistry.h"
-#include "Modules/Oscillator.h"
 #include "Modules/Output.h"
 
 #include "juce_audio_basics/juce_audio_basics.h"
+#include <algorithm>
+#include <atomic>
 #include <memory>
 
 //==============================================================================
@@ -56,8 +57,33 @@ void ModularSynthProcessor::recompileGraph()
     if (!isPrepared_)
         return;
 
-    modularGraph_.prepare(sampleRate_, blockSize_);
-    compiledGraph_.compile(modularGraph_, sampleRate_, blockSize_);
+    reclaimRetiredModules();
+
+    auto next = std::make_shared<CompiledGraph>();
+    if (!next->compile(modularGraph_, sampleRate_, blockSize_))
+        return;
+
+    auto previous = std::atomic_load_explicit(&compiledGraph_, std::memory_order_acquire);
+    std::atomic_store_explicit(&compiledGraph_, std::move(next), std::memory_order_release);
+
+    if (previous != nullptr)
+        retiredGraphs_.push_back(std::move(previous));
+
+    for (auto& module : pendingRetiredModules_)
+        retiredModules_.push_back(std::move(module));
+    pendingRetiredModules_.clear();
+
+    reclaimRetiredModules();
+}
+
+void ModularSynthProcessor::reclaimRetiredModules()
+{
+    std::erase_if(retiredGraphs_,
+                  [](const std::shared_ptr<CompiledGraph>& graph)
+                  { return graph == nullptr || graph.use_count() == 1; });
+
+    if (retiredGraphs_.empty())
+        retiredModules_.clear();
 }
 
 int ModularSynthProcessor::addModuleByTypeId(const juce::String& typeId)
@@ -89,9 +115,11 @@ bool ModularSynthProcessor::removeModule(int moduleId)
         if (module->hostOutputChannelCount() > 0)
             return false;
 
-    if (!modularGraph_.removeModule(moduleId))
+    auto removed = modularGraph_.removeModule(moduleId);
+    if (removed == nullptr)
         return false;
 
+    pendingRetiredModules_.push_back(std::move(removed));
     recompileGraph();
     return true;
 }
@@ -186,12 +214,26 @@ void ModularSynthProcessor::prepareToPlay(double sampleRate, int samplesPerBlock
     sampleRate_ = sampleRate;
     blockSize_ = samplesPerBlock;
     isPrepared_ = true;
+    modularGraph_.prepare(sampleRate_, blockSize_);
     recompileGraph();
 }
 
 void ModularSynthProcessor::releaseResources()
 {
     isPrepared_ = false;
+
+    auto previous = std::atomic_load_explicit(&compiledGraph_, std::memory_order_acquire);
+    std::atomic_store_explicit(
+        &compiledGraph_, std::shared_ptr<CompiledGraph>{}, std::memory_order_release);
+
+    if (previous != nullptr)
+        retiredGraphs_.push_back(std::move(previous));
+
+    for (auto& module : pendingRetiredModules_)
+        retiredModules_.push_back(std::move(module));
+    pendingRetiredModules_.clear();
+
+    reclaimRetiredModules();
 }
 
 bool ModularSynthProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -215,9 +257,16 @@ void ModularSynthProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     juce::ignoreUnused(midiMessages);
     juce::ScopedNoDenormals noDenormals;
 
+    auto snapshot = std::atomic_load_explicit(&compiledGraph_, std::memory_order_acquire);
+    if (snapshot == nullptr)
+    {
+        buffer.clear();
+        return;
+    }
+
     const int numSamples = buffer.getNumSamples();
-    compiledGraph_.process(numSamples);
-    compiledGraph_.copyOutputToBuffer(buffer, numSamples);
+    snapshot->process(numSamples);
+    snapshot->copyOutputToBuffer(buffer, numSamples);
 }
 
 //==============================================================================

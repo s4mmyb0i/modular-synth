@@ -6,6 +6,8 @@
 #include "Engine/Module.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <memory>
+#include <vector>
 
 //==============================================================================
 class ModularSynthProcessor final : public juce::AudioProcessor
@@ -71,9 +73,13 @@ public:
 
 private:
     void recompileGraph();
+    void reclaimRetiredModules();
 
     ModularGraph modularGraph_;
-    CompiledGraph compiledGraph_;
+    std::shared_ptr<CompiledGraph> compiledGraph_;
+    std::vector<std::unique_ptr<Module>> pendingRetiredModules_;
+    std::vector<std::unique_ptr<Module>> retiredModules_;
+    std::vector<std::shared_ptr<CompiledGraph>> retiredGraphs_;
     double sampleRate_ = 44100.0;
     int blockSize_ = 512;
     bool isPrepared_ = false;

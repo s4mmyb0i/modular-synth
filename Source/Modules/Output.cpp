@@ -17,7 +17,7 @@ void Output::process(AudioProcessContext& context)
         const OutputPortBuffer& audioOut = context.outputs[ch];
 
         float* out = audioOut.channels[0];
-        const float amountKnob = amounts_[ch];
+        const float amountKnob = amounts_[ch].load(std::memory_order_relaxed);
 
         for (int i = 0; i < context.numSamples; ++i)
         {
@@ -32,7 +32,7 @@ void Output::reset() {}
 
 void Output::setVisibleChannelCount(int count)
 {
-    visibleChannelCount_ = std::clamp(count, kDefaultVisibleChannels, kNumChannels);
+    visibleChannelCount_ = std::clamp(count, 1, kNumChannels);
 }
 
 bool Output::setParameter(int index, float value)
@@ -40,7 +40,8 @@ bool Output::setParameter(int index, float value)
     if (index < 0 || index >= kNumChannels)
         return false;
 
-    amounts_[index] = std::clamp(value, kParams[index].minValue, kParams[index].maxValue);
+    amounts_[index].store(std::clamp(value, kParams[index].minValue, kParams[index].maxValue),
+                          std::memory_order_relaxed);
     return true;
 }
 
@@ -49,6 +50,6 @@ bool Output::getParameter(int index, float& value) const
     if (index < 0 || index >= kNumChannels)
         return false;
 
-    value = amounts_[index];
+    value = amounts_[index].load(std::memory_order_relaxed);
     return true;
 }

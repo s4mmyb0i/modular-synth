@@ -3,6 +3,8 @@
 #include "Engine/Module.h"
 #include "Engine/Port.h"
 
+#include <atomic>
+
 class Output final : public Module
 {
 public:
@@ -102,7 +104,7 @@ private:
     };
 
     float sampleRate_ = 44100.0f;
-    float amounts_[kNumChannels]{
+    std::atomic<float> amounts_[kNumChannels]{
         kParams[0].defaultValue, kParams[1].defaultValue, kParams[2].defaultValue,
         kParams[3].defaultValue, kParams[4].defaultValue, kParams[5].defaultValue,
         kParams[6].defaultValue, kParams[7].defaultValue,

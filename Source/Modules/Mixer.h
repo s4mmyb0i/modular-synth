@@ -3,6 +3,8 @@
 #include "Engine/Module.h"
 #include "Engine/Port.h"
 
+#include <atomic>
+
 class Mixer final : public Module
 {
 public:
@@ -55,7 +57,10 @@ public:
     bool setParameter(int index, float value) override;
     bool getParameter(int index, float& value) const override;
 
-    int getVisibleInputCount() const { return visibleInputCount_; }
+    int getVisibleInputCount() const
+    {
+        return visibleInputCount_;
+    }
     void setVisibleInputCount(int count);
 
 private:
@@ -75,19 +80,19 @@ private:
     };
 
     static constexpr Param kParams[]{
-        { "level1", "1", 0.0f, 1.0f, 1.0f }, { "level2", "2", 0.0f, 1.0f, 1.0f },
-        { "level3", "3", 0.0f, 1.0f, 1.0f }, { "level4", "4", 0.0f, 1.0f, 1.0f },
-        { "level5", "5", 0.0f, 1.0f, 1.0f }, { "level6", "6", 0.0f, 1.0f, 1.0f },
-        { "level7", "7", 0.0f, 1.0f, 1.0f }, { "level8", "8", 0.0f, 1.0f, 1.0f },
+        { "level1", "1", 0.0f, 1.0f, 1.0f },     { "level2", "2", 0.0f, 1.0f, 1.0f },
+        { "level3", "3", 0.0f, 1.0f, 1.0f },     { "level4", "4", 0.0f, 1.0f, 1.0f },
+        { "level5", "5", 0.0f, 1.0f, 1.0f },     { "level6", "6", 0.0f, 1.0f, 1.0f },
+        { "level7", "7", 0.0f, 1.0f, 1.0f },     { "level8", "8", 0.0f, 1.0f, 1.0f },
         { "outLevel", "Out", 0.0f, 1.0f, 1.0f },
     };
 
     float sampleRate_ = 44100.0f;
-    float levels_[kNumChannelParams]{
+    std::atomic<float> levels_[kNumChannelParams]{
         kParams[0].defaultValue, kParams[1].defaultValue, kParams[2].defaultValue,
         kParams[3].defaultValue, kParams[4].defaultValue, kParams[5].defaultValue,
         kParams[6].defaultValue, kParams[7].defaultValue,
     };
-    float outLevel_ = kParams[kOutLevelParamIndex].defaultValue;
+    std::atomic<float> outLevel_{ kParams[kOutLevelParamIndex].defaultValue };
     int visibleInputCount_ = kDefaultVisibleInputs;
 };

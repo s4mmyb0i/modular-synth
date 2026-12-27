@@ -30,7 +30,8 @@ void Oscillator::process(AudioProcessContext& context)
         const float cv = pitchCv.channels[0][i];
         const float fm = fmIn.channels[0][i];
 
-        const float pitchHz = pitchPatched ? kCvReferenceHz * std::pow(2.0f, cv) : frequencyHz_;
+        const float pitchHz = pitchPatched ? kCvReferenceHz * std::pow(2.0f, cv)
+                                           : frequencyHz_.load(std::memory_order_relaxed);
 
         const float hz = std::max(0.0f, pitchHz + fm * 200.0f);
         const float phaseInc = hz / sampleRate_;
@@ -51,7 +52,8 @@ bool Oscillator::setParameter(int index, float value)
     if (index != 0)
         return false;
 
-    frequencyHz_ = std::clamp(value, kParams[0].minValue, kParams[0].maxValue);
+    frequencyHz_.store(std::clamp(value, kParams[0].minValue, kParams[0].maxValue),
+                       std::memory_order_relaxed);
     return true;
 }
 
@@ -60,6 +62,6 @@ bool Oscillator::getParameter(int index, float& value) const
     if (index != 0)
         return false;
 
-    value = frequencyHz_;
+    value = frequencyHz_.load(std::memory_order_relaxed);
     return true;
 }

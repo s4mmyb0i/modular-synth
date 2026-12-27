@@ -3,6 +3,8 @@
 #include "Engine/Module.h"
 #include "Engine/Port.h"
 
+#include <atomic>
+
 class Oscillator final : public Module
 {
 public:
@@ -63,6 +65,6 @@ private:
     };
 
     float sampleRate_ = 44100.0f;
-    float frequencyHz_ = kParams[0].defaultValue;
+    std::atomic<float> frequencyHz_{ kParams[0].defaultValue };
     float phase_ = 0.0f;
 };
