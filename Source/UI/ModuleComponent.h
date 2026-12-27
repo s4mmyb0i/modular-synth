@@ -27,8 +27,11 @@ public:
     int getModuleId() const noexcept { return moduleId_; }
 
     juce::Point<float> getPortCentreInParent(bool isInput, int portIndex) const;
-    int getNumInputPorts() const noexcept { return visibleInputs_; }
-    int getNumOutputPorts() const noexcept { return visibleOutputs_; }
+    int getNumInputPorts() const noexcept { return inputPortCount_; }
+    int getNumOutputPorts() const noexcept { return outputPortCount_; }
+    int getVisibleInputPorts() const noexcept { return visibleInputs_; }
+    int getVisibleOutputPorts() const noexcept { return visibleOutputs_; }
+    void setVisiblePortCounts(int inputCount, int outputCount);
     PortKind getPortKind(bool isInput, int portIndex) const;
     std::optional<PortHit> hitTestPort(juce::Point<float> localPoint) const;
 
@@ -66,6 +69,8 @@ protected:
     virtual int getPortRowCount() const;
     virtual juce::Rectangle<float> getPortBounds(bool isInput, int portIndex) const;
     virtual float getChannelCentreY(int channelIndex, int channelCount) const;
+    virtual bool isInputPortShown(int portIndex) const;
+    virtual bool isOutputPortShown(int portIndex) const;
 
     virtual void layoutBody(juce::Rectangle<int> bodyBounds) { juce::ignoreUnused(bodyBounds); }
     virtual void paintBody(juce::Graphics& g, juce::Rectangle<int> bodyBounds);
@@ -76,6 +81,8 @@ protected:
 
     int visibleInputs_ = 0;
     int visibleOutputs_ = 0;
+    int inputPortCount_ = 0;
+    int outputPortCount_ = 0;
     const Port* inputs_ = nullptr;
     const Port* outputs_ = nullptr;
 

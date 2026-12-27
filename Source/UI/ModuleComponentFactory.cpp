@@ -1,5 +1,6 @@
 #include "UI/ModuleComponentFactory.h"
 
+#include "UI/MixerComponent.h"
 #include "UI/OscillatorComponent.h"
 #include "UI/OutputComponent.h"
 
@@ -28,6 +29,9 @@ const Entry* findEntry(const char* typeId)
         { "output",
           [](ModularSynthProcessor& processor, int moduleId, Module& module)
           { return std::make_unique<OutputComponent>(processor, moduleId, module); } },
+        { "mixer",
+          [](ModularSynthProcessor& processor, int moduleId, Module& module)
+          { return std::make_unique<MixerComponent>(processor, moduleId, module); } },
     };
 
     if (typeId == nullptr)

@@ -39,7 +39,10 @@ private:
     };
 
     Layout getLayout() const;
+    bool isPitchPatched() const;
+    void updateFrequencyControl();
 
+    static constexpr int kPitchInputIndex = 0;
     static constexpr int kModuleWidth = 150;
     static constexpr int kModuleHeight = 280;
     static constexpr float kLabelHeight = 11.0f;

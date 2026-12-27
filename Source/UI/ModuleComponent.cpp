@@ -30,6 +30,8 @@ ModuleComponent::ModuleComponent(int moduleId,
                                            : juce::jmin(visibleInputCount, module.numInputs()))
     , visibleOutputs_(visibleOutputCount < 0 ? module.numOutputs()
                                              : juce::jmin(visibleOutputCount, module.numOutputs()))
+    , inputPortCount_(module.numInputs())
+    , outputPortCount_(module.numOutputs())
     , inputs_(module.inputs())
     , outputs_(module.outputs())
     , moduleId_(moduleId)
@@ -81,6 +83,22 @@ void ModuleComponent::setOnBroughtToFront(std::function<void(int moduleId)> call
 void ModuleComponent::setMinimumModuleSize(int width, int height)
 {
     constrainer_.setSizeLimits(width, height, juce::jmax(width, 720), juce::jmax(height, 1400));
+}
+
+void ModuleComponent::setVisiblePortCounts(int inputCount, int outputCount)
+{
+    visibleInputs_ = juce::jlimit(0, inputPortCount_, inputCount);
+    visibleOutputs_ = juce::jlimit(0, outputPortCount_, outputCount);
+}
+
+bool ModuleComponent::isInputPortShown(int portIndex) const
+{
+    return portIndex >= 0 && portIndex < visibleInputs_;
+}
+
+bool ModuleComponent::isOutputPortShown(int portIndex) const
+{
+    return portIndex >= 0 && portIndex < visibleOutputs_;
 }
 
 int ModuleComponent::getPortRowCount() const
@@ -169,6 +187,10 @@ std::optional<PortHit> ModuleComponent::hitTestPort(juce::Point<float> localPoin
     {
         for (int i = 0; i < count; ++i)
         {
+            const bool shown = isInput ? isInputPortShown(i) : isOutputPortShown(i);
+            if (!shown)
+                continue;
+
             auto bounds = getPortBounds(isInput, i).expanded(static_cast<float>(portHitPadding));
             if (bounds.contains(localPoint))
                 return PortHit{ isInput, i, getPortKind(isInput, i) };
@@ -177,10 +199,10 @@ std::optional<PortHit> ModuleComponent::hitTestPort(juce::Point<float> localPoin
         return std::nullopt;
     };
 
-    if (auto hit = testSide(true, visibleInputs_))
+    if (auto hit = testSide(true, inputPortCount_))
         return hit;
 
-    return testSide(false, visibleOutputs_);
+    return testSide(false, outputPortCount_);
 }
 
 juce::Point<float> ModuleComponent::toCanvasPoint(juce::Point<float> localPoint) const
@@ -258,11 +280,13 @@ void ModuleComponent::paint(juce::Graphics& g)
 
     paintBody(g, getBodyBounds());
 
-    for (int i = 0; i < visibleInputs_; ++i)
-        paintPortLabel(g, getPortBounds(true, i), inputs_[i], true);
+    for (int i = 0; i < inputPortCount_; ++i)
+        if (isInputPortShown(i))
+            paintPortLabel(g, getPortBounds(true, i), inputs_[i], true);
 
-    for (int i = 0; i < visibleOutputs_; ++i)
-        paintPortLabel(g, getPortBounds(false, i), outputs_[i], false);
+    for (int i = 0; i < outputPortCount_; ++i)
+        if (isOutputPortShown(i))
+            paintPortLabel(g, getPortBounds(false, i), outputs_[i], false);
 
     {
         const float x = static_cast<float>(getWidth() - resizeHandleSize - 2);

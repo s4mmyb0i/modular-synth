@@ -49,12 +49,18 @@ OutputComponent::OutputComponent(ModularSynthProcessor& processor, int moduleId,
                 static_cast<float>(amountKnobs_[static_cast<size_t>(i)]->getValue()));
         };
 
-        addAndMakeVisible(*knob);
+        addChildComponent(*knob);
         amountKnobs_.push_back(std::move(knob));
     }
 
-    setMinimumModuleSize(kModuleWidth, kModuleHeight);
-    setSize(kModuleWidth, kModuleHeight);
+    addChannelButton_.setTooltip("Add channel");
+    addChannelButton_.onClick = [this] { addChannel(); };
+    addAndMakeVisible(addChannelButton_);
+
+    syncVisibleChannels();
+    const auto size = preferredSizeForChannels(visibleChannelCount());
+    setMinimumModuleSize(size.x, size.y);
+    setSize(size.x, size.y);
 }
 
 OutputComponent::~OutputComponent()
@@ -63,20 +69,116 @@ OutputComponent::~OutputComponent()
         knob->setLookAndFeel(nullptr);
 }
 
+Output& OutputComponent::output()
+{
+    return static_cast<Output&>(*processor_.getModularGraph().findModule(moduleId_));
+}
+
+const Output& OutputComponent::output() const
+{
+    return static_cast<const Output&>(*processor_.getModularGraph().findModule(moduleId_));
+}
+
+int OutputComponent::visibleChannelCount() const
+{
+    return output().getVisibleChannelCount();
+}
+
+int OutputComponent::channelForInputPort(int portIndex) const
+{
+    return portIndex < Output::kNumChannels ? portIndex : portIndex - Output::kNumChannels;
+}
+
+int OutputComponent::connectedChannelCount() const
+{
+    int count = Output::kDefaultVisibleChannels;
+
+    for (const Connection& connection : processor_.getModularGraph().connections())
+    {
+        if (connection.destModuleId == moduleId_)
+            count = juce::jmax(count, channelForInputPort(connection.destPortIndex) + 1);
+
+        if (connection.sourceModuleId == moduleId_)
+            count = juce::jmax(count, connection.sourcePortIndex + 1);
+    }
+
+    return juce::jmin(count, Output::kNumChannels);
+}
+
+void OutputComponent::syncVisibleChannels()
+{
+    output().setVisibleChannelCount(juce::jmax(visibleChannelCount(), connectedChannelCount()));
+    updateChannelVisibility();
+}
+
+void OutputComponent::addChannel()
+{
+    const int nextCount = visibleChannelCount() + 1;
+    if (nextCount > Output::kNumChannels)
+        return;
+
+    output().setVisibleChannelCount(nextCount);
+    updateChannelVisibility();
+
+    const auto size = preferredSizeForChannels(visibleChannelCount());
+    setMinimumModuleSize(size.x, size.y);
+    setSize(juce::jmax(getWidth(), size.x), juce::jmax(getHeight(), size.y));
+    resized();
+}
+
+void OutputComponent::updateChannelVisibility()
+{
+    const int visible = visibleChannelCount();
+
+    for (int i = 0; i < static_cast<int>(amountKnobs_.size()); ++i)
+        amountKnobs_[static_cast<size_t>(i)]->setVisible(i < visible);
+
+    addChannelButton_.setVisible(visible < Output::kNumChannels);
+}
+
+juce::Point<int> OutputComponent::preferredSizeForChannels(int channelCount) const
+{
+    const int columns = juce::jlimit(2, 4, channelCount);
+    const int banks = (channelCount + columns - 1) / columns;
+    const int width = 120 * columns + 40;
+    const int height = headerHeight + 28 + banks * kChannelBandHeight;
+    return { juce::jmax(280, width), height };
+}
+
+bool OutputComponent::isInputPortShown(int portIndex) const
+{
+    return channelForInputPort(portIndex) < visibleChannelCount();
+}
+
+bool OutputComponent::isOutputPortShown(int portIndex) const
+{
+    return portIndex >= 0 && portIndex < visibleChannelCount();
+}
+
+juce::Rectangle<float> OutputComponent::getChannelArea() const
+{
+    return getBodyBounds().toFloat().reduced(8.0f, 10.0f);
+}
+
 juce::Rectangle<float> OutputComponent::getChannelCell(int channelIndex) const
 {
-    auto body = getBodyBounds().toFloat().reduced(8.0f, 10.0f);
+    auto area = getChannelArea();
+    const int visible = juce::jmax(1, visibleChannelCount());
+    const int columns = juce::jlimit(1, 4, visible);
+    const int banks = (visible + columns - 1) / columns;
     constexpr float bankGap = 12.0f;
     constexpr float columnGap = 6.0f;
-    const float bankHeight = (body.getHeight() - bankGap) * 0.5f;
+    const float bankHeight =
+        (area.getHeight() - bankGap * static_cast<float>(juce::jmax(banks - 1, 0)))
+        / static_cast<float>(juce::jmax(banks, 1));
     const float cellWidth =
-        (body.getWidth() - columnGap * static_cast<float>(kColumns - 1)) / static_cast<float>(kColumns);
+        (area.getWidth() - columnGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
 
-    const int column = channelIndex % kColumns;
-    const int bank = channelIndex / kColumns;
+    const int column = channelIndex % columns;
+    const int bank = channelIndex / columns;
 
-    return { body.getX() + static_cast<float>(column) * (cellWidth + columnGap),
-             body.getY() + static_cast<float>(bank) * (bankHeight + bankGap),
+    return { area.getX() + static_cast<float>(column) * (cellWidth + columnGap),
+             area.getY() + static_cast<float>(bank) * (bankHeight + bankGap),
              cellWidth,
              bankHeight };
 }
@@ -86,10 +188,9 @@ OutputComponent::ChannelLayout OutputComponent::getChannelLayout(int channelInde
     const auto cell = getChannelCell(channelIndex).reduced(kCellPadding);
     const float jackSize = static_cast<float>(portRadius * 2);
 
-    // One port row = label above jack.
     const float portBlockHeight = kLabelHeight + 2.0f + jackSize;
     constexpr int numPortBlocks = 3; // Audio, Amount, Out
-    constexpr int numGaps = 3;       // between the four stacked elements
+    constexpr int numGaps = 3;
 
     const float usableHeight = cell.getHeight();
     const float reserved =
@@ -98,7 +199,6 @@ OutputComponent::ChannelLayout OutputComponent::getChannelLayout(int channelInde
     const float knobDiameter = juce::jmax(28.0f, knobBlockHeight - kTextBoxHeight);
     const float knobWidth = juce::jmin(cell.getWidth(), knobDiameter + 8.0f);
 
-    // Recompute a uniform gap so everything fits exactly in the cell.
     const float usedWithoutGaps =
         static_cast<float>(numPortBlocks) * portBlockHeight + knobDiameter + kTextBoxHeight;
     const float gap = juce::jmax(6.0f, (usableHeight - usedWithoutGaps) / static_cast<float>(numGaps));
@@ -119,9 +219,9 @@ OutputComponent::ChannelLayout OutputComponent::getChannelLayout(int channelInde
     layout.amountJack = makeJack(y);
     y += portBlockHeight + gap;
 
-    const int knobX = juce::roundToInt(centreX - knobWidth * 0.5f);
-    const int knobY = juce::roundToInt(y);
-    layout.knobBounds = { knobX, knobY, juce::roundToInt(knobWidth),
+    layout.knobBounds = { juce::roundToInt(centreX - knobWidth * 0.5f),
+                          juce::roundToInt(y),
+                          juce::roundToInt(knobWidth),
                           juce::roundToInt(knobDiameter + kTextBoxHeight) };
     y += knobDiameter + kTextBoxHeight + gap;
 
@@ -133,9 +233,7 @@ juce::Rectangle<float> OutputComponent::getPortBounds(bool isInput, int portInde
 {
     if (isInput)
     {
-        const int channel = portIndex < Output::kNumChannels ? portIndex
-                                                             : portIndex - Output::kNumChannels;
-        const auto layout = getChannelLayout(channel);
+        const auto layout = getChannelLayout(channelForInputPort(portIndex));
         return portIndex >= Output::kNumChannels ? layout.amountJack : layout.audioJack;
     }
 
@@ -146,11 +244,14 @@ void OutputComponent::paintBody(juce::Graphics& g, juce::Rectangle<int> bodyBoun
 {
     juce::ignoreUnused(bodyBounds);
 
-    for (int channel = 0; channel < Output::kNumChannels; ++channel)
+    const int visible = visibleChannelCount();
+    const int columns = juce::jlimit(1, 4, visible);
+
+    for (int channel = 0; channel < visible; ++channel)
     {
         const auto cell = getChannelCell(channel).reduced(1.0f);
 
-        const bool alt = ((channel % kColumns) + (channel / kColumns)) % 2 != 0;
+        const bool alt = ((channel % columns) + (channel / columns)) % 2 != 0;
         g.setColour(alt ? juce::Colour(0xff323844) : juce::Colour(0xff2c313c));
         g.fillRoundedRectangle(cell, 6.0f);
 
@@ -192,12 +293,31 @@ void OutputComponent::layoutBody(juce::Rectangle<int> bodyBounds)
 {
     juce::ignoreUnused(bodyBounds);
 
+    const int visible = visibleChannelCount();
     const int numParams = static_cast<int>(amountKnobs_.size());
     for (int i = 0; i < numParams; ++i)
     {
-        const auto bounds = getChannelLayout(i).knobBounds;
         auto& knob = *amountKnobs_[static_cast<size_t>(i)];
+        if (i >= visible)
+        {
+            knob.setVisible(false);
+            continue;
+        }
+
+        const auto bounds = getChannelLayout(i).knobBounds;
+        knob.setVisible(true);
         knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, juce::jmin(52, bounds.getWidth()), 14);
         knob.setBounds(bounds);
     }
+
+}
+
+void OutputComponent::resized()
+{
+    ModuleComponent::resized();
+
+    auto header = getHeaderBounds().reduced(6, 4);
+    header.removeFromLeft(deleteButtonSize + 8);
+    addChannelButton_.setBounds(header.removeFromRight(kAddButtonSize).withSizeKeepingCentre(
+        kAddButtonSize, kAddButtonSize));
 }

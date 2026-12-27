@@ -52,8 +52,26 @@ OscillatorComponent::OscillatorComponent(ModularSynthProcessor& processor,
     };
 
     addAndMakeVisible(frequencySlider_);
+    updateFrequencyControl();
     setMinimumModuleSize(kModuleWidth, kModuleHeight);
     setSize(kModuleWidth, kModuleHeight);
+}
+
+bool OscillatorComponent::isPitchPatched() const
+{
+    for (const Connection& connection : processor_.getModularGraph().connections())
+        if (connection.destModuleId == moduleId_ && connection.destPortIndex == kPitchInputIndex)
+            return true;
+
+    return false;
+}
+
+void OscillatorComponent::updateFrequencyControl()
+{
+    const bool pitchPatched = isPitchPatched();
+    frequencySlider_.setEnabled(!pitchPatched);
+    frequencySlider_.setAlpha(pitchPatched ? 0.4f : 1.0f);
+    frequencySlider_.setTooltip(pitchPatched ? "Pitch driven by CV" : "Frequency");
 }
 
 OscillatorComponent::~OscillatorComponent()
@@ -146,7 +164,7 @@ void OscillatorComponent::paintPortLabel(juce::Graphics& g,
 
     juce::String label = port.name;
     if (label == "Pitch")
-        label = "Pitch In";
+        label = isPitchPatched() ? "Pitch CV" : "Pitch In";
     else if (label == "FM")
         label = "FM In";
     else if (label == "Out")

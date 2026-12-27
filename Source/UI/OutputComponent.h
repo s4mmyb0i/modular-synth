@@ -13,11 +13,15 @@ public:
     OutputComponent(ModularSynthProcessor& processor, int moduleId, Module& module);
     ~OutputComponent() override;
 
+    void resized() override;
+
 protected:
     int getLeftContentInset() const override { return 8; }
     int getRightContentInset() const override { return 8; }
     int getPortRowCount() const override { return 4; }
     juce::Rectangle<float> getPortBounds(bool isInput, int portIndex) const override;
+    bool isInputPortShown(int portIndex) const override;
+    bool isOutputPortShown(int portIndex) const override;
 
     void layoutBody(juce::Rectangle<int> bodyBounds) override;
     void paintBody(juce::Graphics& g, juce::Rectangle<int> bodyBounds) override;
@@ -41,22 +45,32 @@ private:
         juce::Font getLabelFont(juce::Label&) override;
     };
 
+    Output& output();
+    const Output& output() const;
+    int visibleChannelCount() const;
+    int connectedChannelCount() const;
+    void syncVisibleChannels();
+    void addChannel();
+    void updateChannelVisibility();
+    juce::Point<int> preferredSizeForChannels(int channelCount) const;
+
+    juce::Rectangle<float> getChannelArea() const;
     juce::Rectangle<float> getChannelCell(int channelIndex) const;
     ChannelLayout getChannelLayout(int channelIndex) const;
+    int channelForInputPort(int portIndex) const;
 
-    static constexpr int kColumns = 4;
-    static constexpr int kBanks = 2;
-    static constexpr int kModuleWidth = 460;
-    static constexpr int kModuleHeight = 480;
+    static constexpr int kChannelBandHeight = 196;
     static constexpr float kLabelHeight = 11.0f;
     static constexpr float kTextBoxHeight = 14.0f;
     static constexpr float kElementGap = 8.0f;
     static constexpr float kCellPadding = 6.0f;
+    static constexpr int kAddButtonSize = 22;
 
     ModularSynthProcessor& processor_;
     int moduleId_ = -1;
     KnobLookAndFeel knobLookAndFeel_;
     std::vector<std::unique_ptr<juce::Slider>> amountKnobs_;
+    juce::TextButton addChannelButton_ { "+" };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OutputComponent)
 };

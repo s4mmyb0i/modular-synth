@@ -7,6 +7,7 @@ class Output final : public Module
 {
 public:
     static constexpr int kNumChannels = 8;
+    static constexpr int kDefaultVisibleChannels = 2;
 
     const char* getTypeId() const override
     {
@@ -49,6 +50,9 @@ public:
 
     bool setParameter(int index, float value) override;
     bool getParameter(int index, float& value) const override;
+
+    int getVisibleChannelCount() const { return visibleChannelCount_; }
+    void setVisibleChannelCount(int count);
 
 private:
     static constexpr Port kInputs[]{
@@ -95,4 +99,5 @@ private:
         kParams[3].defaultValue, kParams[4].defaultValue, kParams[5].defaultValue,
         kParams[6].defaultValue, kParams[7].defaultValue,
     };
+    int visibleChannelCount_ = kDefaultVisibleChannels;
 };
