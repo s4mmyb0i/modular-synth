@@ -1,5 +1,4 @@
 #include "Modules/Output.h"
-
 #include "Engine/Port.h"
 
 #include <algorithm>
@@ -30,6 +29,11 @@ void Output::process(AudioProcessContext& context)
 }
 
 void Output::reset() {}
+
+void Output::setVisibleChannelCount(int count)
+{
+    visibleChannelCount_ = std::clamp(count, kDefaultVisibleChannels, kNumChannels);
+}
 
 bool Output::setParameter(int index, float value)
 {

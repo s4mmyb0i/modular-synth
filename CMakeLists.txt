@@ -37,15 +37,17 @@ target_sources(ModularSynth
         Source/Engine/ModularGraph.cpp
         Source/Engine/CompiledGraph.cpp
 
+        Source/Modules/ModuleRegistry.cpp
         Source/Modules/Oscillator.cpp
         Source/Modules/Output.cpp
-        Source/Modules/ModuleRegistry.cpp
+        Source/Modules/Mixer.cpp
 
         Source/UI/ModuleComponent.cpp
         Source/UI/ModuleComponentFactory.cpp
         Source/UI/ModuleBrowser.cpp
         Source/UI/OscillatorComponent.cpp
         Source/UI/OutputComponent.cpp
+        Source/UI/MixerComponent.cpp
         Source/UI/ModularCanvas.cpp
     )
 

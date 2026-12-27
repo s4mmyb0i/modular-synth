@@ -2,6 +2,7 @@
 
 #include "Modules/Oscillator.h"
 #include "Modules/Output.h"
+#include "Modules/Mixer.h"
 
 #include <cstring>
 
@@ -12,6 +13,7 @@ const std::vector<ModuleDescriptor>& all()
     static const std::vector<ModuleDescriptor> descriptors{
         { "oscillator", "Oscillator", [] { return std::make_unique<Oscillator>(); } },
         { "output", "Output", [] { return std::make_unique<Output>(); } },
+        { "mixer", "Mixer", [] { return std::make_unique<Mixer>(); } },
     };
 
     return descriptors;
