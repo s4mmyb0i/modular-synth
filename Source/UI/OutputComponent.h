@@ -16,9 +16,18 @@ public:
     void resized() override;
 
 protected:
-    int getLeftContentInset() const override { return 8; }
-    int getRightContentInset() const override { return 8; }
-    int getPortRowCount() const override { return 4; }
+    int getLeftContentInset() const override
+    {
+        return 8;
+    }
+    int getRightContentInset() const override
+    {
+        return 8;
+    }
+    int getPortRowCount() const override
+    {
+        return 4;
+    }
     juce::Rectangle<float> getPortBounds(bool isInput, int portIndex) const override;
     bool isInputPortShown(int portIndex) const override;
     bool isOutputPortShown(int portIndex) const override;
@@ -51,7 +60,9 @@ private:
     int connectedChannelCount() const;
     void syncVisibleChannels();
     void addChannel();
+    void removeChannel();
     void updateChannelVisibility();
+    void applyPreferredSize(bool shrinking);
     juce::Point<int> preferredSizeForChannels(int channelCount) const;
 
     juce::Rectangle<float> getChannelArea() const;
@@ -70,7 +81,8 @@ private:
     int moduleId_ = -1;
     KnobLookAndFeel knobLookAndFeel_;
     std::vector<std::unique_ptr<juce::Slider>> amountKnobs_;
-    juce::TextButton addChannelButton_ { "+" };
+    juce::TextButton addChannelButton_{ "+" };
+    juce::TextButton removeChannelButton_{ "-" };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OutputComponent)
 };

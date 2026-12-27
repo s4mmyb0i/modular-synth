@@ -1,6 +1,7 @@
 #include "UI/ModuleComponent.h"
 
-ModuleComponent::DeleteButton::DeleteButton() : juce::Button("delete")
+ModuleComponent::DeleteButton::DeleteButton()
+    : juce::Button("delete")
 {
     setTooltip("Delete module");
 }
@@ -111,8 +112,8 @@ int ModuleComponent::getPortRowCount() const
 int ModuleComponent::getPreferredHeight() const
 {
     const int rows = getPortRowCount();
-    return headerHeight + portMargin * 2 + juce::jmax(rows - 1, 0) * minPortSpacing
-           + portRadius * 2;
+    return headerHeight + portMargin * 2 + juce::jmax(rows - 1, 0) * minPortSpacing +
+           portRadius * 2;
 }
 
 juce::Rectangle<int> ModuleComponent::getHeaderBounds() const
@@ -137,12 +138,12 @@ juce::Colour ModuleComponent::colourForPortKind(PortKind kind)
 {
     switch (kind)
     {
-    case PortKind::audio:
-        return juce::Colour(0xff4fc3f7);
-    case PortKind::modulation:
-        return juce::Colour(0xffffb74d);
-    case PortKind::trigger:
-        return juce::Colour(0xff81c784);
+        case PortKind::audio:
+            return juce::Colour(0xff4fc3f7);
+        case PortKind::modulation:
+            return juce::Colour(0xffffb74d);
+        case PortKind::trigger:
+            return juce::Colour(0xff81c784);
     }
 
     return juce::Colours::white;
@@ -166,8 +167,10 @@ juce::Rectangle<float> ModuleComponent::getPortBounds(bool isInput, int portInde
     const int count = isInput ? visibleInputs_ : visibleOutputs_;
     const float y = getChannelCentreY(portIndex, count);
     const float x = isInput ? 0.0f : static_cast<float>(getWidth() - portRadius * 2);
-    return { x, y - static_cast<float>(portRadius),
-             static_cast<float>(portRadius * 2), static_cast<float>(portRadius * 2) };
+    return { x,
+             y - static_cast<float>(portRadius),
+             static_cast<float>(portRadius * 2),
+             static_cast<float>(portRadius * 2) };
 }
 
 juce::Point<float> ModuleComponent::getPortCentreInParent(bool isInput, int portIndex) const
@@ -247,11 +250,14 @@ void ModuleComponent::paintPortLabel(juce::Graphics& g,
     const int labelWidth = isInput ? getLeftContentInset() - 16 : getRightContentInset() - 16;
     auto labelBounds = portBounds.withHeight(14.0f);
     if (isInput)
-        labelBounds = { portBounds.getRight() + 4.0f, portBounds.getY() - 1.0f,
-                        static_cast<float>(juce::jmax(labelWidth, 20)), 14.0f };
+        labelBounds = { portBounds.getRight() + 4.0f,
+                        portBounds.getY() - 1.0f,
+                        static_cast<float>(juce::jmax(labelWidth, 20)),
+                        14.0f };
     else
         labelBounds = { portBounds.getX() - 4.0f - static_cast<float>(juce::jmax(labelWidth, 20)),
-                        portBounds.getY() - 1.0f, static_cast<float>(juce::jmax(labelWidth, 20)),
+                        portBounds.getY() - 1.0f,
+                        static_cast<float>(juce::jmax(labelWidth, 20)),
                         14.0f };
 
     g.drawText(port.name,
@@ -298,8 +304,11 @@ void ModuleComponent::paint(juce::Graphics& g)
         for (int i = 0; i < 3; ++i)
         {
             const float offset = static_cast<float>(i) * 3.0f;
-            g.drawLine(x + offset, y + resizeHandleSize - 2.0f, x + resizeHandleSize - 2.0f,
-                       y + offset, 1.2f);
+            g.drawLine(x + offset,
+                       y + resizeHandleSize - 2.0f,
+                       x + resizeHandleSize - 2.0f,
+                       y + offset,
+                       1.2f);
         }
     }
 }
@@ -311,8 +320,10 @@ void ModuleComponent::resized()
         deleteButton_.setBounds(header.removeFromLeft(deleteButtonSize + 6)
                                     .withSizeKeepingCentre(deleteButtonSize, deleteButtonSize));
 
-    resizer_.setBounds(getWidth() - resizeHandleSize, getHeight() - resizeHandleSize,
-                       resizeHandleSize, resizeHandleSize);
+    resizer_.setBounds(getWidth() - resizeHandleSize,
+                       getHeight() - resizeHandleSize,
+                       resizeHandleSize,
+                       resizeHandleSize);
 
     layoutBody(getContentBounds());
     notifyParentRepaint();

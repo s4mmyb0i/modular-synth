@@ -11,12 +11,12 @@ juce::Colour cableColourForKind(PortKind kind)
 {
     switch (kind)
     {
-    case PortKind::audio:
-        return juce::Colour(0xff4fc3f7);
-    case PortKind::modulation:
-        return juce::Colour(0xffffb74d);
-    case PortKind::trigger:
-        return juce::Colour(0xff81c784);
+        case PortKind::audio:
+            return juce::Colour(0xff4fc3f7);
+        case PortKind::modulation:
+            return juce::Colour(0xffffb74d);
+        case PortKind::trigger:
+            return juce::Colour(0xff81c784);
     }
 
     return juce::Colours::white;
@@ -35,8 +35,8 @@ float distanceToCubic(juce::Point<float> point,
     {
         const float t = static_cast<float>(i) / static_cast<float>(steps);
         const float u = 1.0f - t;
-        const auto sample = p0 * (u * u * u) + p1 * (3.0f * u * u * t) + p2 * (3.0f * u * t * t)
-                            + p3 * (t * t * t);
+        const auto sample =
+            p0 * (u * u * u) + p1 * (3.0f * u * u * t) + p2 * (3.0f * u * t * t) + p3 * (t * t * t);
         best = std::min(best, sample.getDistanceFrom(point));
     }
 
@@ -44,7 +44,10 @@ float distanceToCubic(juce::Point<float> point,
 }
 } // namespace
 
-ModularCanvas::Content::Content(ModularCanvas& owner) : owner_(owner) {}
+ModularCanvas::Content::Content(ModularCanvas& owner)
+    : owner_(owner)
+{
+}
 
 void ModularCanvas::Content::paint(juce::Graphics& g)
 {
@@ -125,7 +128,8 @@ int ModularCanvas::addModuleFromTypeId(const juce::String& typeId)
     return addModuleFromTypeIdAt(typeId, nextSpawnPosition());
 }
 
-int ModularCanvas::addModuleFromTypeIdAt(const juce::String& typeId, juce::Point<int> contentPosition)
+int ModularCanvas::addModuleFromTypeIdAt(const juce::String& typeId,
+                                         juce::Point<int> contentPosition)
 {
     const int moduleId = processor_.addModuleByTypeId(typeId);
     if (moduleId < 0)
@@ -147,8 +151,8 @@ void ModularCanvas::removeModuleFromCanvas(int moduleId)
         return;
 
     moduleBounds_.erase(moduleId);
-    if (hoveredCable_.has_value()
-        && (hoveredCable_->sourceModuleId == moduleId || hoveredCable_->destModuleId == moduleId))
+    if (hoveredCable_.has_value() &&
+        (hoveredCable_->sourceModuleId == moduleId || hoveredCable_->destModuleId == moduleId))
         hoveredCable_.reset();
 
     refreshFromGraph();
@@ -177,11 +181,10 @@ void ModularCanvas::wireModuleComponent(ModuleComponent& component)
         [this](juce::Point<float> contentPoint) { updateCableDrag(contentPoint); },
         [this](juce::Point<float> contentPoint) { endCableDrag(contentPoint); });
 
-    component.setOnInputDisconnectRequested(
-        [this](int moduleId, int portIndex) { disconnectInputPort(moduleId, portIndex); });
+    component.setOnInputDisconnectRequested([this](int moduleId, int portIndex)
+                                            { disconnectInputPort(moduleId, portIndex); });
 
-    component.setOnDeleteRequested(
-        [this](int moduleId) { removeModuleFromCanvas(moduleId); });
+    component.setOnDeleteRequested([this](int moduleId) { removeModuleFromCanvas(moduleId); });
 }
 
 void ModularCanvas::rebuildModuleComponents()
@@ -250,8 +253,8 @@ std::optional<PortHit> ModularCanvas::findPortAtContentPoint(juce::Point<float> 
 
 bool ModularCanvas::connectionsEqual(const Connection& a, const Connection& b) const
 {
-    return a.sourceModuleId == b.sourceModuleId && a.sourcePortIndex == b.sourcePortIndex
-           && a.destModuleId == b.destModuleId && a.destPortIndex == b.destPortIndex;
+    return a.sourceModuleId == b.sourceModuleId && a.sourcePortIndex == b.sourcePortIndex &&
+           a.destModuleId == b.destModuleId && a.destPortIndex == b.destPortIndex;
 }
 
 juce::Path ModularCanvas::makeCablePath(juce::Point<float> start, juce::Point<float> end) const
@@ -263,8 +266,8 @@ juce::Path ModularCanvas::makeCablePath(juce::Point<float> start, juce::Point<fl
     return cable;
 }
 
-std::optional<Connection> ModularCanvas::findCableNearContentPoint(
-    juce::Point<float> contentPoint) const
+std::optional<Connection>
+ModularCanvas::findCableNearContentPoint(juce::Point<float> contentPoint) const
 {
     const float hitThreshold = 8.0f / zoom_;
     float bestDistance = hitThreshold;
@@ -278,8 +281,8 @@ std::optional<Connection> ModularCanvas::findCableNearContentPoint(
         if (source == nullptr || dest == nullptr)
             continue;
 
-        if (connection.sourcePortIndex >= source->getNumOutputPorts()
-            || connection.destPortIndex >= dest->getNumInputPorts())
+        if (connection.sourcePortIndex >= source->getNumOutputPorts() ||
+            connection.destPortIndex >= dest->getNumInputPorts())
             continue;
 
         const auto start = source->getPortCentreInParent(false, connection.sourcePortIndex);
@@ -302,9 +305,8 @@ void ModularCanvas::updateHoveredCable(juce::Point<float> contentPoint)
 {
     auto next = findCableNearContentPoint(contentPoint);
     const bool changed =
-        hoveredCable_.has_value() != next.has_value()
-        || (hoveredCable_.has_value() && next.has_value()
-            && !connectionsEqual(*hoveredCable_, *next));
+        hoveredCable_.has_value() != next.has_value() ||
+        (hoveredCable_.has_value() && next.has_value() && !connectionsEqual(*hoveredCable_, *next));
 
     if (!changed)
         return;
@@ -321,8 +323,7 @@ void ModularCanvas::drawCable(juce::Graphics& g,
 {
     auto colour = cableColourForKind(kind);
     g.setColour(highlighted ? colour.brighter(0.35f) : colour.withAlpha(0.9f));
-    g.strokePath(makeCablePath(start, end),
-                 juce::PathStrokeType(highlighted ? 3.6f : 2.2f));
+    g.strokePath(makeCablePath(start, end), juce::PathStrokeType(highlighted ? 3.6f : 2.2f));
 }
 
 void ModularCanvas::drawCables(juce::Graphics& g) const
@@ -335,8 +336,8 @@ void ModularCanvas::drawCables(juce::Graphics& g) const
         if (source == nullptr || dest == nullptr)
             continue;
 
-        if (connection.sourcePortIndex >= source->getNumOutputPorts()
-            || connection.destPortIndex >= dest->getNumInputPorts())
+        if (connection.sourcePortIndex >= source->getNumOutputPorts() ||
+            connection.destPortIndex >= dest->getNumInputPorts())
             continue;
 
         const auto start = source->getPortCentreInParent(false, connection.sourcePortIndex);
@@ -373,12 +374,9 @@ void ModularCanvas::beginCableDrag(int moduleId, PortHit port)
             if (connection.destModuleId == moduleId && connection.destPortIndex == port.portIndex)
             {
                 processor_.disconnectModules(connection);
-                cableDrag_ = { true,
-                               connection.sourceModuleId,
-                               false,
-                               connection.sourcePortIndex,
-                               port.kind,
-                               startPoint };
+                cableDrag_ = { true,      connection.sourceModuleId,
+                               false,     connection.sourcePortIndex,
+                               port.kind, startPoint };
                 content_.repaint();
                 return;
             }
@@ -412,13 +410,15 @@ void ModularCanvas::endCableDrag(juce::Point<float> contentPoint)
 
         if (!cableDrag_.isInput && target->isInput)
         {
-            connection = { cableDrag_.moduleId, cableDrag_.portIndex, targetModuleId,
-                           target->portIndex };
+            connection = {
+                cableDrag_.moduleId, cableDrag_.portIndex, targetModuleId, target->portIndex
+            };
         }
         else if (cableDrag_.isInput && !target->isInput)
         {
-            connection = { targetModuleId, target->portIndex, cableDrag_.moduleId,
-                           cableDrag_.portIndex };
+            connection = {
+                targetModuleId, target->portIndex, cableDrag_.moduleId, cableDrag_.portIndex
+            };
         }
 
         if (connection.sourceModuleId >= 0)
@@ -450,8 +450,8 @@ void ModularCanvas::paint(juce::Graphics& g)
 
 bool ModularCanvas::isInterestedInDragSource(const SourceDetails& dragSourceDetails)
 {
-    return dragSourceDetails.description.isString()
-           && dragSourceDetails.description.toString().isNotEmpty();
+    return dragSourceDetails.description.isString() &&
+           dragSourceDetails.description.toString().isNotEmpty();
 }
 
 void ModularCanvas::itemDragEnter(const SourceDetails&)
@@ -485,13 +485,13 @@ void ModularCanvas::resized() {}
 
 void ModularCanvas::mouseDown(const juce::MouseEvent& event)
 {
-    const bool clickedModule = dynamic_cast<ModuleComponent*>(event.eventComponent) != nullptr
-                               || event.eventComponent->findParentComponentOfClass<ModuleComponent>()
-                                      != nullptr;
+    const bool clickedModule =
+        dynamic_cast<ModuleComponent*>(event.eventComponent) != nullptr ||
+        event.eventComponent->findParentComponentOfClass<ModuleComponent>() != nullptr;
 
-    const bool panGesture = event.mods.isMiddleButtonDown()
-                            || (event.mods.isLeftButtonDown() && event.mods.isAltDown())
-                            || (event.mods.isLeftButtonDown() && !clickedModule);
+    const bool panGesture = event.mods.isMiddleButtonDown() ||
+                            (event.mods.isLeftButtonDown() && event.mods.isAltDown()) ||
+                            (event.mods.isLeftButtonDown() && !clickedModule);
 
     if (!panGesture)
         return;

@@ -31,12 +31,12 @@ OscillatorComponent::OscillatorComponent(ModularSynthProcessor& processor,
                               0.1);
     frequencySlider_.setSkewFactorFromMidPoint(440.0);
     frequencySlider_.setTextValueSuffix(" Hz");
-    frequencySlider_.setRotaryParameters(juce::MathConstants<float>::pi * 1.2f,
-                                         juce::MathConstants<float>::pi * 2.8f,
-                                         true);
+    frequencySlider_.setRotaryParameters(
+        juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true);
     frequencySlider_.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xff4fc3f7));
     frequencySlider_.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff5c6778));
-    frequencySlider_.setColour(juce::Slider::textBoxTextColourId, juce::Colours::white.withAlpha(0.9f));
+    frequencySlider_.setColour(juce::Slider::textBoxTextColourId,
+                               juce::Colours::white.withAlpha(0.9f));
     frequencySlider_.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(0xff1b1f27));
     frequencySlider_.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xff5c6778));
     frequencySlider_.setTooltip("Frequency");
@@ -91,15 +91,16 @@ OscillatorComponent::Layout OscillatorComponent::getLayout() const
     constexpr int numGaps = 3;
 
     const float usableHeight = content.getHeight();
-    const float reserved =
-        static_cast<float>(numPortBlocks) * portBlockHeight + static_cast<float>(numGaps) * kElementGap;
+    const float reserved = static_cast<float>(numPortBlocks) * portBlockHeight +
+                           static_cast<float>(numGaps) * kElementGap;
     const float knobBlockHeight = juce::jmax(72.0f, usableHeight - reserved);
     const float knobDiameter = juce::jmax(56.0f, knobBlockHeight - kTextBoxHeight);
     const float knobWidth = juce::jmin(content.getWidth(), knobDiameter + 12.0f);
 
     const float usedWithoutGaps =
         static_cast<float>(numPortBlocks) * portBlockHeight + knobDiameter + kTextBoxHeight;
-    const float gap = juce::jmax(6.0f, (usableHeight - usedWithoutGaps) / static_cast<float>(numGaps));
+    const float gap =
+        juce::jmax(6.0f, (usableHeight - usedWithoutGaps) / static_cast<float>(numGaps));
 
     const float centreX = content.getCentreX();
     float y = content.getY();

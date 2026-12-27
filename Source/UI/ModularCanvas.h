@@ -96,7 +96,7 @@ private:
     std::optional<Connection> hoveredCable_;
     bool isDragHovering_ = false;
     float zoom_ = 1.0f;
-    juce::Point<float> pan_ { 0.0f, 0.0f };
+    juce::Point<float> pan_{ 0.0f, 0.0f };
     bool isPanning_ = false;
     juce::Point<float> panDragStart_;
     juce::Point<float> panOrigin_;

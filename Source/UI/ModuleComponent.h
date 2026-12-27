@@ -24,13 +24,28 @@ public:
                     int visibleOutputCount = -1);
     ~ModuleComponent() override = default;
 
-    int getModuleId() const noexcept { return moduleId_; }
+    int getModuleId() const noexcept
+    {
+        return moduleId_;
+    }
 
     juce::Point<float> getPortCentreInParent(bool isInput, int portIndex) const;
-    int getNumInputPorts() const noexcept { return inputPortCount_; }
-    int getNumOutputPorts() const noexcept { return outputPortCount_; }
-    int getVisibleInputPorts() const noexcept { return visibleInputs_; }
-    int getVisibleOutputPorts() const noexcept { return visibleOutputs_; }
+    int getNumInputPorts() const noexcept
+    {
+        return inputPortCount_;
+    }
+    int getNumOutputPorts() const noexcept
+    {
+        return outputPortCount_;
+    }
+    int getVisibleInputPorts() const noexcept
+    {
+        return visibleInputs_;
+    }
+    int getVisibleOutputPorts() const noexcept
+    {
+        return visibleOutputs_;
+    }
     void setVisiblePortCounts(int inputCount, int outputCount);
     PortKind getPortKind(bool isInput, int portIndex) const;
     std::optional<PortHit> hitTestPort(juce::Point<float> localPoint) const;
@@ -64,15 +79,24 @@ protected:
     void setMinimumModuleSize(int width, int height);
     static juce::Colour colourForPortKind(PortKind kind);
 
-    virtual int getLeftContentInset() const { return 56; }
-    virtual int getRightContentInset() const { return 56; }
+    virtual int getLeftContentInset() const
+    {
+        return 56;
+    }
+    virtual int getRightContentInset() const
+    {
+        return 56;
+    }
     virtual int getPortRowCount() const;
     virtual juce::Rectangle<float> getPortBounds(bool isInput, int portIndex) const;
     virtual float getChannelCentreY(int channelIndex, int channelCount) const;
     virtual bool isInputPortShown(int portIndex) const;
     virtual bool isOutputPortShown(int portIndex) const;
 
-    virtual void layoutBody(juce::Rectangle<int> bodyBounds) { juce::ignoreUnused(bodyBounds); }
+    virtual void layoutBody(juce::Rectangle<int> bodyBounds)
+    {
+        juce::ignoreUnused(bodyBounds);
+    }
     virtual void paintBody(juce::Graphics& g, juce::Rectangle<int> bodyBounds);
     virtual void paintPortLabel(juce::Graphics& g,
                                 juce::Rectangle<float> portBounds,

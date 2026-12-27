@@ -10,9 +10,18 @@ public:
     ~OscillatorComponent() override;
 
 protected:
-    int getLeftContentInset() const override { return 8; }
-    int getRightContentInset() const override { return 8; }
-    int getPortRowCount() const override { return 3; }
+    int getLeftContentInset() const override
+    {
+        return 8;
+    }
+    int getRightContentInset() const override
+    {
+        return 8;
+    }
+    int getPortRowCount() const override
+    {
+        return 3;
+    }
     juce::Rectangle<float> getPortBounds(bool isInput, int portIndex) const override;
 
     void layoutBody(juce::Rectangle<int> bodyBounds) override;

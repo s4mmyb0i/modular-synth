@@ -27,9 +27,8 @@ OutputComponent::OutputComponent(ModularSynthProcessor& processor, int moduleId,
         knob->setTextBoxStyle(juce::Slider::TextBoxBelow, false, 48, 14);
         knob->setNumDecimalPlacesToDisplay(2);
         knob->setRange(param.minValue, param.maxValue, 0.01);
-        knob->setRotaryParameters(juce::MathConstants<float>::pi * 1.2f,
-                                  juce::MathConstants<float>::pi * 2.8f,
-                                  true);
+        knob->setRotaryParameters(
+            juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true);
         knob->setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xffffb74d));
         knob->setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff5c6778));
         knob->setColour(juce::Slider::textBoxTextColourId, juce::Colours::white.withAlpha(0.9f));
@@ -44,9 +43,7 @@ OutputComponent::OutputComponent(ModularSynthProcessor& processor, int moduleId,
         knob->onValueChange = [this, i]
         {
             processor_.setModuleParameter(
-                moduleId_,
-                i,
-                static_cast<float>(amountKnobs_[static_cast<size_t>(i)]->getValue()));
+                moduleId_, i, static_cast<float>(amountKnobs_[static_cast<size_t>(i)]->getValue()));
         };
 
         addChildComponent(*knob);
@@ -56,6 +53,10 @@ OutputComponent::OutputComponent(ModularSynthProcessor& processor, int moduleId,
     addChannelButton_.setTooltip("Add channel");
     addChannelButton_.onClick = [this] { addChannel(); };
     addAndMakeVisible(addChannelButton_);
+
+    removeChannelButton_.setTooltip("Remove channel");
+    removeChannelButton_.onClick = [this] { removeChannel(); };
+    addAndMakeVisible(removeChannelButton_);
 
     syncVisibleChannels();
     const auto size = preferredSizeForChannels(visibleChannelCount());
@@ -91,7 +92,7 @@ int OutputComponent::channelForInputPort(int portIndex) const
 
 int OutputComponent::connectedChannelCount() const
 {
-    int count = Output::kDefaultVisibleChannels;
+    int count = 0;
 
     for (const Connection& connection : processor_.getModularGraph().connections())
     {
@@ -111,6 +112,19 @@ void OutputComponent::syncVisibleChannels()
     updateChannelVisibility();
 }
 
+void OutputComponent::applyPreferredSize(bool shrinking)
+{
+    const auto size = preferredSizeForChannels(visibleChannelCount());
+    setMinimumModuleSize(size.x, size.y);
+
+    if (shrinking)
+        setSize(juce::jmin(getWidth(), size.x), juce::jmin(getHeight(), size.y));
+    else
+        setSize(juce::jmax(getWidth(), size.x), juce::jmax(getHeight(), size.y));
+
+    resized();
+}
+
 void OutputComponent::addChannel()
 {
     const int nextCount = visibleChannelCount() + 1;
@@ -119,11 +133,18 @@ void OutputComponent::addChannel()
 
     output().setVisibleChannelCount(nextCount);
     updateChannelVisibility();
+    applyPreferredSize(false);
+}
 
-    const auto size = preferredSizeForChannels(visibleChannelCount());
-    setMinimumModuleSize(size.x, size.y);
-    setSize(juce::jmax(getWidth(), size.x), juce::jmax(getHeight(), size.y));
-    resized();
+void OutputComponent::removeChannel()
+{
+    const int nextCount = visibleChannelCount() - 1;
+    if (nextCount < juce::jmax(1, connectedChannelCount()))
+        return;
+
+    output().setVisibleChannelCount(nextCount);
+    updateChannelVisibility();
+    applyPreferredSize(true);
 }
 
 void OutputComponent::updateChannelVisibility()
@@ -134,6 +155,7 @@ void OutputComponent::updateChannelVisibility()
         amountKnobs_[static_cast<size_t>(i)]->setVisible(i < visible);
 
     addChannelButton_.setVisible(visible < Output::kNumChannels);
+    removeChannelButton_.setVisible(visible > juce::jmax(1, connectedChannelCount()));
 }
 
 juce::Point<int> OutputComponent::preferredSizeForChannels(int channelCount) const
@@ -169,10 +191,10 @@ juce::Rectangle<float> OutputComponent::getChannelCell(int channelIndex) const
     constexpr float bankGap = 12.0f;
     constexpr float columnGap = 6.0f;
     const float bankHeight =
-        (area.getHeight() - bankGap * static_cast<float>(juce::jmax(banks - 1, 0)))
-        / static_cast<float>(juce::jmax(banks, 1));
-    const float cellWidth =
-        (area.getWidth() - columnGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
+        (area.getHeight() - bankGap * static_cast<float>(juce::jmax(banks - 1, 0))) /
+        static_cast<float>(juce::jmax(banks, 1));
+    const float cellWidth = (area.getWidth() - columnGap * static_cast<float>(columns - 1)) /
+                            static_cast<float>(columns);
 
     const int column = channelIndex % columns;
     const int bank = channelIndex / columns;
@@ -193,15 +215,16 @@ OutputComponent::ChannelLayout OutputComponent::getChannelLayout(int channelInde
     constexpr int numGaps = 3;
 
     const float usableHeight = cell.getHeight();
-    const float reserved =
-        static_cast<float>(numPortBlocks) * portBlockHeight + static_cast<float>(numGaps) * kElementGap;
+    const float reserved = static_cast<float>(numPortBlocks) * portBlockHeight +
+                           static_cast<float>(numGaps) * kElementGap;
     const float knobBlockHeight = juce::jmax(42.0f, usableHeight - reserved);
     const float knobDiameter = juce::jmax(28.0f, knobBlockHeight - kTextBoxHeight);
     const float knobWidth = juce::jmin(cell.getWidth(), knobDiameter + 8.0f);
 
     const float usedWithoutGaps =
         static_cast<float>(numPortBlocks) * portBlockHeight + knobDiameter + kTextBoxHeight;
-    const float gap = juce::jmax(6.0f, (usableHeight - usedWithoutGaps) / static_cast<float>(numGaps));
+    const float gap =
+        juce::jmax(6.0f, (usableHeight - usedWithoutGaps) / static_cast<float>(numGaps));
 
     const float centreX = cell.getCentreX();
     float y = cell.getY();
@@ -306,10 +329,10 @@ void OutputComponent::layoutBody(juce::Rectangle<int> bodyBounds)
 
         const auto bounds = getChannelLayout(i).knobBounds;
         knob.setVisible(true);
-        knob.setTextBoxStyle(juce::Slider::TextBoxBelow, false, juce::jmin(52, bounds.getWidth()), 14);
+        knob.setTextBoxStyle(
+            juce::Slider::TextBoxBelow, false, juce::jmin(52, bounds.getWidth()), 14);
         knob.setBounds(bounds);
     }
-
 }
 
 void OutputComponent::resized()
@@ -317,6 +340,16 @@ void OutputComponent::resized()
     ModuleComponent::resized();
 
     auto header = getHeaderBounds().reduced(6, 4);
-    addChannelButton_.setBounds(header.removeFromRight(kAddButtonSize).withSizeKeepingCentre(
-        kAddButtonSize, kAddButtonSize));
+
+    if (addChannelButton_.isVisible())
+        addChannelButton_.setBounds(header.removeFromRight(kAddButtonSize)
+                                        .withSizeKeepingCentre(kAddButtonSize, kAddButtonSize));
+
+    if (removeChannelButton_.isVisible())
+    {
+        if (addChannelButton_.isVisible())
+            header.removeFromRight(4);
+        removeChannelButton_.setBounds(header.removeFromRight(kAddButtonSize)
+                                           .withSizeKeepingCentre(kAddButtonSize, kAddButtonSize));
+    }
 }

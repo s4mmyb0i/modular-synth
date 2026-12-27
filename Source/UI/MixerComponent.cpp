@@ -75,6 +75,10 @@ MixerComponent::MixerComponent(ModularSynthProcessor& processor, int moduleId, M
     addInputButton_.onClick = [this] { addInputChannel(); };
     addAndMakeVisible(addInputButton_);
 
+    removeInputButton_.setTooltip("Remove input");
+    removeInputButton_.onClick = [this] { removeInputChannel(); };
+    addAndMakeVisible(removeInputButton_);
+
     syncVisibleChannels();
     const auto size = preferredSizeForChannels(visibleChannelCount());
     setMinimumModuleSize(size.x, size.y);
@@ -106,7 +110,7 @@ int MixerComponent::visibleChannelCount() const
 
 int MixerComponent::connectedChannelCount() const
 {
-    int count = Mixer::kDefaultVisibleInputs;
+    int count = 0;
 
     for (const Connection& connection : processor_.getModularGraph().connections())
         if (connection.destModuleId == moduleId_)
@@ -121,6 +125,19 @@ void MixerComponent::syncVisibleChannels()
     updateChannelVisibility();
 }
 
+void MixerComponent::applyPreferredSize(bool shrinking)
+{
+    const auto size = preferredSizeForChannels(visibleChannelCount());
+    setMinimumModuleSize(size.x, size.y);
+
+    if (shrinking)
+        setSize(juce::jmin(getWidth(), size.x), juce::jmin(getHeight(), size.y));
+    else
+        setSize(juce::jmax(getWidth(), size.x), juce::jmax(getHeight(), size.y));
+
+    resized();
+}
+
 void MixerComponent::addInputChannel()
 {
     const int nextCount = visibleChannelCount() + 1;
@@ -129,11 +146,18 @@ void MixerComponent::addInputChannel()
 
     mixer().setVisibleInputCount(nextCount);
     updateChannelVisibility();
+    applyPreferredSize(false);
+}
 
-    const auto size = preferredSizeForChannels(visibleChannelCount());
-    setMinimumModuleSize(size.x, size.y);
-    setSize(juce::jmax(getWidth(), size.x), juce::jmax(getHeight(), size.y));
-    resized();
+void MixerComponent::removeInputChannel()
+{
+    const int nextCount = visibleChannelCount() - 1;
+    if (nextCount < juce::jmax(1, connectedChannelCount()))
+        return;
+
+    mixer().setVisibleInputCount(nextCount);
+    updateChannelVisibility();
+    applyPreferredSize(true);
 }
 
 void MixerComponent::updateChannelVisibility()
@@ -145,6 +169,7 @@ void MixerComponent::updateChannelVisibility()
         levelKnobs_[static_cast<size_t>(i)]->setVisible(i < visible);
 
     addInputButton_.setVisible(visible < Mixer::kNumInputs);
+    removeInputButton_.setVisible(visible > juce::jmax(1, connectedChannelCount()));
 }
 
 juce::Point<int> MixerComponent::preferredSizeForChannels(int channelCount) const
@@ -335,6 +360,16 @@ void MixerComponent::resized()
 
     auto header = getHeaderBounds().reduced(6, 4);
     header.removeFromLeft(deleteButtonSize + 8);
-    addInputButton_.setBounds(header.removeFromRight(kAddButtonSize)
-                                  .withSizeKeepingCentre(kAddButtonSize, kAddButtonSize));
+
+    if (addInputButton_.isVisible())
+        addInputButton_.setBounds(header.removeFromRight(kAddButtonSize)
+                                      .withSizeKeepingCentre(kAddButtonSize, kAddButtonSize));
+
+    if (removeInputButton_.isVisible())
+    {
+        if (addInputButton_.isVisible())
+            header.removeFromRight(4);
+        removeInputButton_.setBounds(header.removeFromRight(kAddButtonSize)
+                                         .withSizeKeepingCentre(kAddButtonSize, kAddButtonSize));
+    }
 }
